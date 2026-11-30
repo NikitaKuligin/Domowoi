@@ -1,9 +1,9 @@
 extends Node3D
 # Domowoi läuft mit WASD über die Karte, die Maus dreht die Kamera um ihn herum (Third-Person).
 # W läuft in Blickrichtung der Kamera, das Modell dreht sich weich in Laufrichtung.
-# Betritt Domowoi das Sumpfwasser, sinkt er langsam ein und das Spiel beginnt im Hauptmenü neu.
-# Erwischt ihn Kikimora, wird er am Eingang zum Sumpf wiedergeboren: Kolobok und die Krone hat er dann schon
-# (als wäre er beim Kolobok und beim Frosch gewesen), Wunderblume und Kikimora sind wie am Anfang.
+# Betritt Domowoi das Sumpfwasser, sinkt er langsam ein. Ertrinkt er oder erwischt ihn Kikimora, wird der
+# Bildschirm kurz schwarz und er steht wieder am Eingang zum Sumpf, mit allem, was er schon gefunden hat.
+# Nur die Wunderblume verliert er: sie wächst wieder auf der Insel und Kikimora schläft wieder.
 # Mit der Krone (Taste 1) wird der Spieler zum Frosch: er hüpft (Animation) und kann auch übers Wasser. Ohne Kollision.
 # In jeder anderen Gestalt macht E ihn wieder zu Domowoi.
 # Taste 3 setzt Kolobok aus dem Inventar an der aktuellen Stelle ab.
@@ -19,6 +19,8 @@ extends Node3D
 @export var sink_depth := 0.35 # so tief sinkt das Modell ein
 @export var respawn_point := Vector3(-1.5, 0, 1.25) # Eingang zum Sumpf (Weg vom Kolobok her)
 @export var respawn_look := Vector3(-2.2, 0, -0.5) # dorthin schaut er nach dem Wiedergeboren-Werden
+@export var black_time := 1.0 # so lange bleibt der Bildschirm ganz schwarz
+@export var fade_time := 0.4 # Ab- und Aufblenden
 
 # Aktuelle Gestalt des Spielers: "domowoi" oder "frosch". Nur Domowoi ertrinkt im Sumpf.
 var form := "domowoi"
@@ -36,13 +38,13 @@ const FROG_SCALE := 0.15
 @onready var bubble: Node3D = $Bubble
 @onready var inventar: Control = get_node("../Inventar")
 @onready var kolobok: Node3D = get_node("../Kolobok")
+@onready var kikimora: Node3D = get_node("../Kikimora")
+@onready var wunderblume: Node3D = get_node("../Wunderblume")
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED # Maus verstecken und festhalten
 	position.y = Karte.surface(position)
-	if get_tree().get_meta("wiedergeboren", false):
-		_respawn.call_deferred() # erst wenn Inventar, Kolobok usw. fertig sind
 	await get_tree().create_timer(3.0).timeout # Sprechblase "Ich bin so hungrig!" nach 3 Sekunden ausblenden
 	bubble.hide()
 
@@ -103,28 +105,47 @@ func sink() -> void:
 	# Nur das Modell sinkt, die Kamera bleibt oben und schaut zu.
 	var tween := create_tween()
 	tween.tween_property(model, "position:y", model.position.y - sink_depth, sink_time)
-	tween.tween_callback(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	tween.tween_callback(_black_and_respawn)
 
 
-# Kikimora hat den Spieler erwischt: Spiel neu laden und am Eingang zum Sumpf weitermachen.
+# Kikimora hat den Spieler erwischt.
 func caught() -> void:
 	dying = true
 	await get_tree().create_timer(1.0).timeout
-	get_tree().set_meta("wiedergeboren", true) # die Szene wird neu geladen, der SceneTree bleibt
-	get_tree().reload_current_scene()
+	_black_and_respawn()
 
 
-# Am Eingang zum Sumpf, mit Kolobok und Krone im Inventar. Der Frosch ist schon weg.
+# Bildschirm schwarz, im Dunkeln zurück an den Eingang zum Sumpf, dann wieder hell.
+func _black_and_respawn() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100 # über Inventar und Dialog
+	var black := ColorRect.new()
+	black.color = Color(0, 0, 0, 0)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(black)
+	add_child(layer)
+	var tween := create_tween()
+	tween.tween_property(black, "color:a", 1.0, fade_time)
+	tween.tween_callback(_respawn)
+	tween.tween_interval(black_time)
+	tween.tween_property(black, "color:a", 0.0, fade_time)
+	tween.tween_callback(layer.queue_free)
+
+
+# Wieder Domowoi am Eingang zum Sumpf. Das Inventar bleibt, nur die Wunderblume muss er neu pflücken.
 func _respawn() -> void:
 	position = Vector3(respawn_point.x, Karte.surface(respawn_point), respawn_point.z)
+	form = "domowoi"
+	anim = null
+	_swap_model(DOMOWOI_SCENE, DOMOWOI_SCALE, DOMOWOI_LIFT) # auch nach dem Einsinken wieder in voller Höhe
 	var dir := respawn_look - respawn_point
 	model.rotation.y = atan2(dir.x, dir.z)
 	pivot.rotation.y = atan2(-dir.x, -dir.z) # Kamera schaut in dieselbe Richtung
-	inventar.add(0, preload("res://textures/ui/Icon_Krone.png"))
-	inventar.add(2, kolobok.icon)
-	kolobok.state = "carried"
-	kolobok.hide()
-	get_node("../Frog").queue_free()
+	if inventar.take(3):
+		wunderblume.grow_back()
+	kikimora.sleep()
+	dying = false
 
 
 # Der Spieler wird an Ort und Stelle zum Frosch.

@@ -3,6 +3,7 @@ extends Node3D
 # und geht auf ihn zu. Erreicht sie ihn, ist das Spiel vorbei.
 # Steht ein abgesetzter Kolobok im Sumpf, geht sie zuerst zu ihm; er rennt dann weg und sie kommt wieder zum Spieler.
 # Sie läuft nur im Sumpfgebiet (Karte.in_swamp) und bleibt sonst am Rand stehen.
+# Stirbt der Spieler, schläft sie wieder unsichtbar an ihrem Anfangsplatz (sleep).
 
 @export var speed := 0.35
 @export var catch_radius := 0.25
@@ -11,6 +12,10 @@ extends Node3D
 @export var turn_speed := 5.0
 
 var state := "sleeping" # "sleeping", "rising", "hunting"
+var home: Vector3
+var home_rot: float
+var top: float # Höhe des Modells, wenn sie ganz aufgetaucht ist
+var rise: Tween
 
 @onready var model: Node3D = $Model
 @onready var player: Node3D = get_node("../Player")
@@ -19,6 +24,9 @@ var state := "sleeping" # "sleeping", "rising", "hunting"
 
 func _ready() -> void:
 	global_position.y = Karte.surface(global_position)
+	home = global_position
+	home_rot = rotation.y
+	top = model.position.y
 	hide()
 
 
@@ -27,11 +35,20 @@ func wake() -> void:
 		return
 	state = "rising"
 	show()
-	var top := model.position.y
 	model.position.y = top - rise_depth
-	var tween := create_tween()
-	tween.tween_property(model, "position:y", top, rise_time)
-	tween.tween_callback(func(): state = "hunting")
+	rise = create_tween()
+	rise.tween_property(model, "position:y", top, rise_time)
+	rise.tween_callback(func(): state = "hunting")
+
+
+func sleep() -> void:
+	if rise:
+		rise.kill()
+	state = "sleeping"
+	global_position = home
+	rotation.y = home_rot
+	model.position.y = top
+	hide()
 
 
 func _process(delta: float) -> void:

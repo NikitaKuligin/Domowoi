@@ -1,6 +1,6 @@
 extends Node3D
 # Wunderblume auf der Insel im Sumpf. Nur Domowoi kann sie pflücken (mit E):
-# sie kommt ins Inventarfeld 4 und Kikimora wacht auf.
+# sie kommt ins Inventarfeld 4 und Kikimora wacht auf. Stirbt der Spieler danach, wächst sie wieder (grow_back).
 
 @export var pickup_radius := 0.5
 @export var icon: Texture2D = preload("res://textures/ui/Icon_Wunderblume.png")
@@ -11,11 +11,15 @@ extends Node3D
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player.form == "domowoi" and player.wants_interact(event) and _player_near():
+	if visible and player.form == "domowoi" and player.wants_interact(event) and _player_near():
 		inventar.add(3, icon)
 		kikimora.wake()
 		get_viewport().set_input_as_handled()
-		queue_free()
+		hide()
+
+
+func grow_back() -> void:
+	show()
 
 
 func _player_near() -> bool:
