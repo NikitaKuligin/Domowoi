@@ -1,6 +1,7 @@
 extends Control
 # Dialogfenster mit Antwortmöglichkeiten. Während es offen ist, steht das Spiel still.
-# W/S wählt eine Antwort, Enter bestätigt, Esc schließt das Fenster.
+# W/S oder Pfeiltasten wählen eine Antwort, E bestätigt, Esc schließt das Fenster.
+# Mit der Maus: Antwort zeigen = auswählen, Linksklick = bestätigen.
 
 var selected := 0
 var on_answer: Callable # bekommt den Index der gewählten Antwort
@@ -9,6 +10,12 @@ var on_cancel: Callable # wird gerufen, wenn der Spieler mit Esc abbricht (darf 
 @onready var name_label: Label = $Panel/VBox/Name
 @onready var text_label: Label = $Panel/VBox/Text
 @onready var options: Array[Node] = [$Panel/VBox/Option1, $Panel/VBox/Option2, $Panel/VBox/Option3]
+
+
+func _ready() -> void:
+	for i in options.size():
+		options[i].mouse_entered.connect(func(): selected = i; _highlight())
+		options[i].gui_input.connect(_on_option_input.bind(i))
 
 
 # line = was die Figur sagt (darf leer sein), texts = Antworten des Spielers.
@@ -26,11 +33,13 @@ func open(speaker: String, texts: Array, callback: Callable, line := "", cancel 
 	_highlight()
 	visible = true
 	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE # Mauszeiger zeigen, damit man eine Antwort anklicken kann
 
 
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _input(event: InputEvent) -> void:
@@ -38,13 +47,13 @@ func _input(event: InputEvent) -> void:
 		return
 	var count := options.filter(func(o): return o.visible).size()
 	match event.physical_keycode:
-		KEY_W:
+		KEY_W, KEY_UP:
 			selected = (selected - 1 + count) % count
 			_highlight()
-		KEY_S:
+		KEY_S, KEY_DOWN:
 			selected = (selected + 1) % count
 			_highlight()
-		KEY_ENTER, KEY_KP_ENTER:
+		KEY_E:
 			_choose()
 		KEY_ESCAPE:
 			close()
@@ -52,7 +61,14 @@ func _input(event: InputEvent) -> void:
 				on_cancel.call()
 		_:
 			return
-	get_viewport().set_input_as_handled() # damit Esc nicht zusätzlich das Pausenmenü öffnet
+	get_viewport().set_input_as_handled() # damit E nicht gleich wieder ein Gespräch beginnt und Esc nicht das Pausenmenü öffnet
+
+
+func _on_option_input(event: InputEvent, i: int) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		selected = i
+		accept_event()
+		_choose()
 
 
 # Fenster schließen, dann die Antwort melden (die Figur darf daraufhin gleich ein neues Fenster öffnen).

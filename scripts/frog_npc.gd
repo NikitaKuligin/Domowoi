@@ -3,7 +3,7 @@ extends Node3D
 # Kommt Domowoi nah heran, bleibt er stehen und schaut ihn an. Mit E beginnt ein Dialog:
 # "Ja" = der Frosch verschwindet und an seiner Stelle liegt eine Krone, "Nein" = er hüpft weiter.
 
-@export var waypoints: Array[Vector3] = [Vector3(-8.47, -0.017, 4.50), Vector3(-8.25, -0.011, 5.03), Vector3(-8.09, -0.010, 5.70), Vector3(-7.59, 0.001, 6.14), Vector3(-7.31, 0.001, 6.70), Vector3(-7.05, -0.002, 6.94)]
+@export var waypoints: Array[Vector3] = [Vector3(-12.71, -0.0255, 6.75), Vector3(-12.38, -0.0165, 7.545), Vector3(-12.13, -0.015, 8.55), Vector3(-11.38, 0.0015, 9.21), Vector3(-10.96, 0.0015, 10.05), Vector3(-10.57, -0.003, 10.41)]
 @export var speed := 0.3
 @export var talk_radius := 0.6 # ab dieser Entfernung (Meter) bleibt der Frosch stehen
 @export var turn_speed := 8.0

@@ -24,7 +24,7 @@ shader = ExtResource("3_lurc1")
 shader_parameter/textur_basis = ExtResource("4_7d24f")
 shader_parameter/textur_rot = ExtResource("6_vnro2")
 shader_parameter/textur_gruen = ExtResource("5_h4ekb")
-shader_parameter/kachelung = 20.0
+shader_parameter/kachelung = 30.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s5x2h"]
 resource_name = "material_0"

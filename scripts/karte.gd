@@ -6,11 +6,14 @@ extends RefCounted
 # Sumpfgebiet (256 x 256): Wasser plus Inseln und Ufer bis ca. 1 m daneben, hier darf Kikimora laufen.
 # Sumpfnebel (256 x 256): Anteil Sumpfwasser im Umkreis von 1,5 m (ohne den Fluss), steuert das Wetter.
 # Ändert sich das Gelände, müssen die Bilder neu erzeugt werden.
+# Die Karte wurde später um SCALE vergrößert (Lage und Höhe). Die Bilder gelten weiter für die alte Größe,
+# deshalb wird beim Nachschlagen durch SCALE geteilt und die Höhe mit SCALE malgenommen.
 
-const EXTENT := 12.0
+const SCALE := 1.5
+const EXTENT := 12.0 # in alten Maßen, also vor SCALE
 const HEIGHT_MIN := -0.3
 const HEIGHT_MAX := 0.2
-const WATER_Y := -0.0229 # Höhe der Wasseroberfläche im Sumpf
+const WATER_Y := -0.0229 * SCALE # Höhe der Wasseroberfläche im Sumpf
 
 static var water_mask: Image = preload("res://textures/swamp/Wassermaske.png").get_image()
 static var height_map: Image = preload("res://textures/terrain/Hoehenkarte.png").get_image()
@@ -32,10 +35,11 @@ static func swamp_density(p: Vector3) -> float:
 
 
 static func height(p: Vector3) -> float:
-	return lerpf(HEIGHT_MIN, HEIGHT_MAX, _sample(height_map, p))
+	return lerpf(HEIGHT_MIN, HEIGHT_MAX, _sample(height_map, p)) * SCALE
 
 
 static func _sample(img: Image, p: Vector3) -> float:
+	p /= SCALE
 	var size := img.get_size()
 	var px := clampi(int((p.x + EXTENT) / (2.0 * EXTENT) * size.x), 0, size.x - 1)
 	var pz := clampi(int((p.z + EXTENT) / (2.0 * EXTENT) * size.y), 0, size.y - 1)

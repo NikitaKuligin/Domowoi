@@ -5,7 +5,7 @@ extends Node3D
 # Bildschirm kurz schwarz und er steht wieder am Eingang zum Sumpf, mit allem, was er schon gefunden hat.
 # Nur die Wunderblume verliert er: sie wächst wieder auf der Insel und Kikimora schläft wieder.
 # Mit der Krone (Taste 1) wird der Spieler zum Frosch: er hüpft (Animation) und kann auch übers Wasser. Ohne Kollision.
-# In jeder anderen Gestalt macht E ihn wieder zu Domowoi.
+# Noch einmal Taste 1 macht ihn wieder zu Domowoi.
 # Taste 3 setzt Kolobok aus dem Inventar an der aktuellen Stelle ab.
 # Die Höhe kommt aus der Höhenkarte (Karte.surface): Boden, Steg oder Wasseroberfläche.
 
@@ -14,11 +14,11 @@ extends Node3D
 @export var mouse_sensitivity := 0.003 # Drehung pro Pixel Mausbewegung (Radiant)
 @export var pitch_min := -1.2 # Kamera höchstens so steil von oben (Radiant)
 @export var pitch_max := -0.05 # und höchstens so flach, sonst rutscht die Kamera unter den Boden
-@export var map_half_size := 11.6 # Karte ist ca. 24x24, weiter geht es nicht
+@export var map_half_size := 17.4 # Karte ist ca. 36x36, weiter geht es nicht
 @export var sink_time := 3.0 # Sekunden bis Domowoi ganz im Sumpf verschwunden ist
 @export var sink_depth := 0.35 # so tief sinkt das Modell ein
-@export var respawn_point := Vector3(-1.5, 0, 1.25) # Eingang zum Sumpf (Weg vom Kolobok her)
-@export var respawn_look := Vector3(-2.2, 0, -0.5) # dorthin schaut er nach dem Wiedergeboren-Werden
+@export var respawn_point := Vector3(-2.25, 0, 1.875) # Eingang zum Sumpf (Weg vom Kolobok her)
+@export var respawn_look := Vector3(-3.3, 0, -0.75) # dorthin schaut er nach dem Wiedergeboren-Werden
 @export var black_time := 1.0 # so lange bleibt der Bildschirm ganz schwarz
 @export var fade_time := 0.4 # Ab- und Aufblenden
 
@@ -57,17 +57,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED # nach Fensterwechsel per Klick wieder einfangen
 	elif event is InputEventKey and event.pressed and not event.echo and not dying:
 		match event.physical_keycode:
-			KEY_1: # Krone: in den Frosch verwandeln
-				if form == "domowoi" and inventar.has(0):
+			KEY_1: # Krone: in den Frosch verwandeln, noch einmal 1 = zurück zu Domowoi
+				if form != "domowoi":
+					become_domowoi()
+				elif inventar.has(0):
 					become_frog()
 			KEY_2: # Erdbeere essen
 				inventar.take(1)
 			KEY_3: # Kolobok hier absetzen
 				if inventar.take(2):
 					kolobok.place(global_position)
-			KEY_E: # zurück zu Domowoi (in Domowoi-Gestalt ist E zum Reden/Aufheben da)
-				if form != "domowoi":
-					become_domowoi()
 
 
 func _process(delta: float) -> void:
@@ -93,7 +92,7 @@ func _process(delta: float) -> void:
 
 
 # Für Figuren und Gegenstände: Will der Spieler gerade mit etwas in der Nähe interagieren?
-# Nur mit E und nur als Domowoi (in anderer Gestalt verwandelt E zurück).
+# Nur mit E und nur als Domowoi.
 func wants_interact(event: InputEvent) -> bool:
 	if dying:
 		return false
