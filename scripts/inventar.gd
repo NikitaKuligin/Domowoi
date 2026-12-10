@@ -1,6 +1,9 @@
 extends Control
 # Inventarleiste unten am Bildschirm: 9 Felder, am Anfang leer.
-# Feld 1 (Index 0) = Krone, Feld 2 = Erdbeeren, Feld 3 = Kolobok, Feld 4 = Wunderblume. Was die Tasten 1-9 tun, steht in player.gd.
+# Feld 1 (Index 0) = Krone, Feld 2 = Erdbeeren, Feld 3 = Kolobok, Feld 4 = Wunderblume,
+# Feld 5 = Kamm, Feld 6 = goldener Pfeil (für den Frosch). Was die Tasten 1-9 tun, steht in player.gd.
+
+@export var start_berries := 1 # so viele Erdbeeren liegen am Anfang schon im Feld 2
 
 const SLOTS := 9
 const SLOT_SIZE := 64
@@ -20,6 +23,8 @@ func _ready() -> void:
 		bar.add_child(_make_slot(i))
 		amount.append(0)
 	bar.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 16)
+	for i in start_berries:
+		add(1, preload("res://textures/ui/Icon_Erdbeere.png"))
 
 
 func add(slot: int, icon: Texture2D) -> void:

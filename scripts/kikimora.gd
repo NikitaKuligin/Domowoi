@@ -5,7 +5,7 @@ extends Node3D
 # Sie läuft nur im Sumpfgebiet (Karte.in_swamp) und bleibt sonst am Rand stehen.
 # Stirbt der Spieler, schläft sie wieder unsichtbar an ihrem Anfangsplatz (sleep).
 
-@export var speed := 0.35
+@export var speed := 0.45
 @export var catch_radius := 0.25
 @export var rise_time := 3.0 # Sekunden zum Auftauchen
 @export var rise_depth := 0.45 # so tief steckt sie vorher im Wasser
@@ -66,6 +66,6 @@ func _process(delta: float) -> void:
 			player.caught()
 		return
 	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), turn_speed * delta)
-	var next := global_position + to.normalized() * speed * delta
+	var next := Karte.push_out(global_position + to.normalized() * speed * delta, 0.1) # um Büsche herum
 	if Karte.in_swamp(next): # außerhalb des Sumpfs bleibt sie am Rand stehen
 		global_position = Vector3(next.x, Karte.surface(next), next.z)

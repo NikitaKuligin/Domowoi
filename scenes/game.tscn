@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://q4cvih6wqhix" path="res://models/environment/Wunderblume/Wunderblume_Textur.png" id="6_u5sy4"]
 [ext_resource type="Script" uid="uid://bpt00qyg7qy35" path="res://scripts/dialog.gd" id="7_dialog"]
 [ext_resource type="Texture2D" uid="uid://c64n14ixd63gc" path="res://textures/ui/Sprechblase.png" id="8_bubble"]
-[ext_resource type="PackedScene" uid="uid://ccmaqyr8d3uj1" path="res://models/characters/Frog Pet/Frog Pet.glb" id="9_frog"]
+[ext_resource type="PackedScene" path="res://scenes/frog_pet.tscn" id="9_frog"]
 [ext_resource type="Script" uid="uid://baufqaii8yd08" path="res://scripts/frog_npc.gd" id="10_frog"]
 [ext_resource type="PackedScene" path="res://scenes/erdbeerbusch.tscn" id="11_erdbeeren"]
 [ext_resource type="Script" uid="uid://n2r0j1o682ec" path="res://scripts/inventar.gd" id="12_inventar"]
@@ -31,8 +31,20 @@
 [ext_resource type="PackedScene" uid="uid://bg5gxllmui2cr" path="res://models/environment/Birke/Birke 3.glb" id="30_baum"]
 [ext_resource type="PackedScene" uid="uid://cm64yh3xpkns" path="res://models/environment/Birke/Birke 4.glb" id="31_baum"]
 [ext_resource type="PackedScene" uid="uid://cj0qr7e3kdhkl" path="res://models/environment/Busch/Busch.glb" id="32_busch"]
-[ext_resource type="PackedScene" uid="uid://bpktxcv6r5tdc" path="res://models/characters/Fuchs/Fuchs.glb" id="33_fuchs"]
+[ext_resource type="PackedScene" path="res://models/characters/Fuchs/Fuchs_painted.glb" id="33_fuchs"]
 [ext_resource type="Script" uid="uid://dr7hlmjxmn3my" path="res://scripts/fuchs.gd" id="34_fuchs"]
+[ext_resource type="Script" path="res://scripts/modell_material.gd" id="35_material"]
+[ext_resource type="PackedScene" path="res://models/environment/Accessoirs/Accessoirs.glb" id="36_accessoirs"]
+[ext_resource type="PackedScene" path="res://models/environment/Wegweiser Sumpf/Wegweiser Sumpf.glb" id="37_wegweiser_sumpf"]
+[ext_resource type="PackedScene" path="res://models/environment/Baumpilz/Baumpilz 1.glb" id="38_baumpilz1"]
+[ext_resource type="PackedScene" path="res://models/environment/Baumpilz/Baumpilz 2.glb" id="39_baumpilz2"]
+[ext_resource type="PackedScene" path="res://models/environment/Schilf/Schilf.glb" id="40_schilf"]
+[ext_resource type="PackedScene" path="res://models/environment/Stumpf mit Baumpilz/Stumpf mit Baumpilz.glb" id="41_stumpf_pilz"]
+[ext_resource type="PackedScene" path="res://models/environment/Stumpf mit Baumpilz/Stumpf hoch mit Baumpilz.glb" id="42_stumpf_hoch_pilz"]
+[ext_resource type="Script" path="res://scripts/kamm.gd" id="43_kamm"]
+[ext_resource type="Script" path="res://scripts/pfeil.gd" id="44_pfeil"]
+[ext_resource type="Script" path="res://scripts/hunger.gd" id="45_hunger"]
+[ext_resource type="Texture2D" uid="uid://b508f3oek07u3" path="res://textures/swamp/Seerosen Blatt Gro.png" id="46_seerose"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 
@@ -202,6 +214,8 @@ script = ExtResource("23_kikimora")
 
 [node name="Model" parent="Kikimora" unique_id=1458207734 instance=ExtResource("22_kikimora")]
 transform = Transform3D(0.0731, 0, 0, 0, 0.0731, 0, 0, 0, 0.0731, 0, 0.367, 0)
+script = ExtResource("35_material")
+vertex_colors = true
 
 [node name="Inventar" type="Control" parent="." unique_id=2067693690]
 layout_mode = 3
@@ -212,6 +226,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("12_inventar")
+
+[node name="Hunger" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("45_hunger")
 
 [node name="Dialog" type="Control" parent="." unique_id=264860327]
 process_mode = 3
@@ -284,7 +308,7 @@ in_game = true
 [node name="Stumpf" parent="." unique_id=130853663 instance=ExtResource("17_rysoc")]
 transform = Transform3D(0.6891797, 0, 0, 0, 0.6891797, 0, 0, 0, 0.6891797, -9.18523, 0.699816, -6.901695)
 
-[node name="Stumpf2" parent="." unique_id=1378677126 instance=ExtResource("17_rysoc")]
+[node name="Stumpf2" parent="." unique_id=1378677126 instance=ExtResource("42_stumpf_hoch_pilz")]
 transform = Transform3D(-0.06248525, 0, -0.6863412, 0, 0.6891797, 0, 0.6863412, 0, -0.06248525, 0.5132786, 0.709127, -2.940219)
 
 [node name="Wegweiser" parent="." unique_id=1760552339 instance=ExtResource("18_ssvqc")]
@@ -311,7 +335,7 @@ transform = Transform3D(0.2226106, -0.02172864, -0.0661207, 0.009197252, 0.22882
 [node name="Baumstumpf" parent="." unique_id=1799528970 instance=ExtResource("21_37s47")]
 transform = Transform3D(0.1733273, -0.001807653, 0.001164856, 0.001808497, 0.1733312, -0.0001195657, -0.001163545, 0.000131714, 0.1733367, -0.9496272, 0.082163, -3.021588)
 
-[node name="Baumstumpf2" parent="." unique_id=662666729 instance=ExtResource("21_37s47")]
+[node name="Baumstumpf2" parent="." unique_id=662666729 instance=ExtResource("41_stumpf_pilz")]
 transform = Transform3D(0.2991493, -0.00317178, -0.07324236, 0.00321344, 0.3079845, -0.000212451, 0.07324056, -0.0005577999, 0.2991661, -2.240158, 0.171096, -9.059097)
 
 [node name="Haus" parent="." unique_id=110994771 instance=ExtResource("25_haus")]
@@ -532,6 +556,93 @@ transform = Transform3D(-0.9692687, 0, -0.2460025, 0, 1, 0, 0.2460025, 0, -0.969
 script = ExtResource("34_fuchs")
 
 [node name="Model" parent="Fuchs" unique_id=1441754067 instance=ExtResource("33_fuchs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
+script = ExtResource("35_material")
+vertex_colors = true
+
+[node name="Accessoirs" parent="." instance=ExtResource("36_accessoirs")]
+
+[node name="Boot" parent="Accessoirs" index="7"]
+transform = Transform3D(0.194212, 0.0, 0.207268, 0.0, 0.3, 0.0, -0.533592, 0.0, 0.075439, 8.35, 0.135758, 11.75)
+
+[node name="Altes Boot" parent="Accessoirs" index="8"]
+transform = Transform3D(-0.098604, 0.0, 0.217219, 0.0, 0.3, 0.0, -0.55921, 0.0, -0.038302, 7.749992, 0.132817, 12.350046)
+
+[node name="Slavische Statuen" parent="Accessoirs" index="3"]
+transform = Transform3D(-0.093857, 0.0, -0.046594, 0.0, 0.120348, 0.0, 0.054188, 0.0, -0.080703, 12.251497, 0.913442, 10.102435)
+
+[node name="Sumpf Wegweiser Original" parent="Accessoirs" index="0"]
+transform = Transform3D(0.045824, -0.115005, -0.0847, -0.06421, -0.096044, 0.095669, -0.127582, 0.007031, -0.078571, 12.347434, 0.311782, 9.141812)
+
+[node name="Wassilissas_Puppe" parent="Accessoirs" index="1"]
+transform = Transform3D(-0.046985, 0.0, -0.009089, 0.0, 0.044095, 0.0, 0.017101, 0.0, -0.024972, 11.348742, 0.104103, 11.346543)
+
+[node name="Wassilissas_Schädel" parent="Accessoirs" index="2"]
+transform = Transform3D(-0.095263, 0.0, -0.055, 0.0, 0.11, 0.0, 0.055, 0.0, -0.095263, 11.952692, 0.038659, 10.749084)
+
+[node name="Kamm" parent="Accessoirs" index="5"]
+transform = Transform3D(0.096568, -0.079862, 0.0, 0.0, 0.0, 0.046094, -0.055754, -0.138326, 0.0, 11.032471, 0.009326, 11.732561)
+script = ExtResource("43_kamm")
+
+[node name="Goldener Pfeil" parent="Accessoirs" index="4"]
+transform = Transform3D(-0.480131, -0.124496, 0.383159, 0.0, -0.59609, -0.193681, 0.402878, -0.148369, 0.456631, 8.552139, 0.200648, 10.554835)
+script = ExtResource("44_pfeil")
+
+[node name="Box2" parent="Accessoirs" index="6"]
+visible = false
+
+[node name="Wegweiser Sumpf" parent="." instance=ExtResource("37_wegweiser_sumpf")]
+transform = Transform3D(-0.15, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, -0.15, -1.451089, 0.119915, 0.105301)
+
+[node name="Schilf3D_1" parent="." instance=ExtResource("40_schilf")]
+transform = Transform3D(0.19, 0.0, 0.0, 0.0, 0.19, 0.0, 0.0, 0.0, 0.19, -6.151693, 0.139798, -6.25176)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Schilf3D_2" parent="." instance=ExtResource("40_schilf")]
+transform = Transform3D(0.064984, 0.0, 0.178542, 0.0, 0.19, 0.0, -0.178542, 0.0, 0.064984, -7.052232, 0.139798, -6.949011)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Schilf3D_3" parent="." instance=ExtResource("40_schilf")]
+transform = Transform3D(-0.145548, 0.0, 0.12213, 0.0, 0.19, 0.0, -0.12213, 0.0, -0.145548, -6.349834, 0.139798, -7.147564)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Baumpilz_Ahorn2_1" parent="." instance=ExtResource("39_baumpilz2")]
+transform = Transform3D(0.098995, 0.0, 0.098995, 0.0, 0.14, 0.0, -0.098995, 0.0, 0.098995, 13.507436, 0.27705, 13.205626)
+
+[node name="Baumpilz_Ahorn2_2" parent="." instance=ExtResource("39_baumpilz2")]
+transform = Transform3D(0.037622, 0.0, 0.103366, 0.0, 0.11, 0.0, -0.103366, 0.0, 0.037622, 13.515508, 0.415161, 13.203381)
+
+[node name="Baumpilz_Kiefer8_1" parent="." instance=ExtResource("38_baumpilz1")]
+transform = Transform3D(-0.260341, 0.0, -0.426875, 0.0, 0.5, 0.0, 0.426875, 0.0, -0.260341, 6.364353, 0.335914, 12.756917)
+
+[node name="Baumpilz_Kiefer8_2" parent="." instance=ExtResource("38_baumpilz1")]
+transform = Transform3D(-0.312513, 0.0, -0.249671, 0.0, 0.4, 0.0, 0.249671, 0.0, -0.312513, 6.359284, 0.37579, 12.753139)
+
+[node name="Baumpilz_Kiefer8_3" parent="." instance=ExtResource("38_baumpilz1")]
+transform = Transform3D(-0.126888, 0.0, -0.43174, 0.0, 0.45, 0.0, 0.43174, 0.0, -0.126888, 6.358445, 0.450852, 12.754828)
+
+[node name="Flussblatt_1" type="Sprite3D" parent="." groups=["Seerose", "Flussseerose"]]
+transform = Transform3D(0.0072937, 0.0017281, 0.0032968, 0.0, 0.0000057, -3.1746161, -0.0017765, 0.0070831, 0.0135125, -13.1499996, -0.031347, 7.04)
+pixel_size = 0.0195
+texture = ExtResource("46_seerose")
+
+[node name="Flussblatt_2" type="Sprite3D" parent="." groups=["Seerose", "Flussseerose"]]
+transform = Transform3D(-0.0027014, 0.0068014, 0.0129751, 0.0, 0.0000057, -3.1746161, -0.007004, -0.0026263, -0.0050103, -13.6499996, -0.031347, 6.9499998)
+pixel_size = 0.0195
+texture = ExtResource("46_seerose")
+
+[node name="Flussblatt_3" type="Sprite3D" parent="." groups=["Seerose", "Flussseerose"]]
+transform = Transform3D(-0.006207, -0.004103, -0.0078272, 0.0, 0.0000057, -3.1746161, 0.0042221, -0.0060268, -0.0114974, -14.1499996, -0.031347, 7.0599999)
+pixel_size = 0.0195
+texture = ExtResource("46_seerose")
+
+[node name="Flussblatt_4" type="Sprite3D" parent="." groups=["Seerose", "Flussseerose"]]
+transform = Transform3D(0.0024079, -0.0069047, -0.0131722, 0.0, 0.0000057, -3.1746161, 0.0071103, 0.0023413, 0.0044664, -14.6499996, -0.031347, 6.9699998)
+pixel_size = 0.0195
+texture = ExtResource("46_seerose")
 
 [editable path="Wunderblume"]
+[editable path="Accessoirs"]

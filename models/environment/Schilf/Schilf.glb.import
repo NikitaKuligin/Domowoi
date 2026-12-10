@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bpktxcv6r5tdc"
-path="res://.godot/imported/Fuchs.glb-d1f3970ec2c3749cddf04160f07e30fa.scn"
+uid="uid://b1i7f45rg7skq"
+path="res://.godot/imported/Schilf.glb-1f80177dba7c8fdf0014fe427a7f2405.scn"
 
 [deps]
 
-source_file="res://models/characters/Fuchs/Fuchs.glb"
-dest_files=["res://.godot/imported/Fuchs.glb-d1f3970ec2c3749cddf04160f07e30fa.scn"]
+source_file="res://models/environment/Schilf/Schilf.glb"
+dest_files=["res://.godot/imported/Schilf.glb-1f80177dba7c8fdf0014fe427a7f2405.scn"]
 
 [params]
 

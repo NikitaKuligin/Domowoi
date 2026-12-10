@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://ccmaqyr8d3uj1" path="res://models/characters/Frog Pet/Frog Pet.glb" id="1_frog"]
+[ext_resource type="PackedScene" path="res://models/environment/Krone/Krone.glb" id="2_krone"]
+
+[node name="Frog Pet" instance=ExtResource("1_frog")]
+
+[node name="Kopf" type="BoneAttachment3D" parent="Sketchfab_model/f056459368414ed1b54f9abef21774f2_fbx/Object_2/RootNode/pet_2037/root/Object_7/Skeleton3D"]
+bone_name = "Bone003_04"
+bone_idx = 4
+
+[node name="Krone" parent="Sketchfab_model/f056459368414ed1b54f9abef21774f2_fbx/Object_2/RootNode/pet_2037/root/Object_7/Skeleton3D/Kopf" instance=ExtResource("2_krone")]
+transform = Transform3D(0, 0.021799, 0.107818, 0, 0.107818, -0.021799, -0.11, 0, 0, -0.018922, 0.255653, 0)

@@ -3,6 +3,7 @@ extends Node3D
 # läuft der Fuchs zu ihm und frisst ihn: Kolobok verschwindet, an seiner Stelle liegen Krümel.
 # Danach ist der Fuchs doppelt so groß und geht zurück hinter die Büsche, jetzt ragt er über sie hinaus.
 # Dort dreht er sich wieder so wie am Anfang (Blick zu Koloboks Platz).
+# Steht Domowoi neben ihm, kann er ihn ansprechen (E), aber der Fuchs will nur seine Ruhe: er ist auf der Jagd.
 
 @export var speed := 0.5
 @export var turn_speed := 6.0
@@ -10,6 +11,7 @@ extends Node3D
 @export var crumb_count := 5
 @export var crumb_radius := 0.08 # so weit liegen die Krümel verstreut
 @export var crumb_scale := 2.0 # Größe der Krümel gegenüber dem Modell
+@export var talk_radius := 0.6
 
 const KRUEMEL := preload("res://models/environment/Kruemel/Kruemel.glb")
 
@@ -18,10 +20,26 @@ var target: Node3D
 var hide_spot: Vector3
 var hide_rot: float # Blickrichtung am Versteck
 
+@onready var player: Node3D = get_node("../Player")
+@onready var dialog: Control = get_node("../Dialog")
+
 
 func _ready() -> void:
 	hide_spot = global_position
 	hide_rot = rotation.y
+	Hinweis.add_to(self, "[E] Sprechen", _player_near)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if player.wants_interact(event) and _player_near():
+		get_viewport().set_input_as_handled()
+		dialog.open("Fuchs", ["Schon gut."], func(_i): pass, "Psst! Sei leise, ich bin auf der Jagd!")
+
+
+# Ansprechen geht nur, solange er in seinem Versteck sitzt.
+func _player_near() -> bool:
+	var to := player.global_position - global_position
+	return state in ["hiding", "done"] and Vector2(to.x, to.z).length() < talk_radius and not player.dying
 
 
 func hunt(kolobok: Node3D) -> void:

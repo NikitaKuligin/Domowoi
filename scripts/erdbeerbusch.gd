@@ -12,6 +12,7 @@ extends Node3D
 
 func _ready() -> void:
 	global_position.y = Karte.height(global_position)
+	Hinweis.add_to(self, "[E] Pflücken", _player_near)
 
 
 func _unhandled_input(event: InputEvent) -> void:

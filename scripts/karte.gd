@@ -49,3 +49,16 @@ static func _sample(img: Image, p: Vector3) -> float:
 # Höhe, auf der man steht: Boden oder, wo er tiefer liegt, Wasseroberfläche.
 static func surface(p: Vector3) -> float:
 	return maxf(height(p), WATER_Y)
+
+
+# Schiebt Punkt p aus allen Hindernissen heraus (Gruppe "Hindernis", Radius als Meta "radius").
+# r = Radius der Figur. Wer gegen ein Hindernis läuft, gleitet so an seinem Rand entlang.
+static func push_out(p: Vector3, r: float) -> Vector3:
+	for h: Node3D in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("Hindernis"):
+		var to := Vector2(p.x - h.global_position.x, p.z - h.global_position.z)
+		var min_dist: float = h.get_meta("radius") + r
+		if to.length() < min_dist:
+			to = (to.normalized() if to.length() > 0.001 else Vector2.RIGHT) * min_dist
+			p.x = h.global_position.x + to.x
+			p.z = h.global_position.z + to.y
+	return p

@@ -10,11 +10,14 @@ extends Node3D
 # Mit Taste 3 setzt der Spieler ihn irgendwo ab (place). Erreicht ihn dort Kikimora (scare),
 # rennt er zurück an seinen Anfangsplatz.
 # Abgesetzt kann man auch mit ihm reden: "Gehen wir weiter!" = er kommt wieder ins Inventarfeld 3.
+# In jedem Gespräch kann Domowoi ihn auch aufessen ("Ich esse dich auf!"): Kolobok ist weg, der Hunger ganz gestillt.
 
 @export var talk_radius := 0.6 # ab dieser Entfernung (Meter) ruft er den Spieler
 @export var turn_speed := 5.0
 @export var run_speed := 1.5 # so schnell rennt er vor Kikimora weg
 @export var icon: Texture2D = preload("res://textures/ui/Icon_Kolobok.png")
+
+const EAT := "Ich esse dich auf!"
 
 # "home" = am Anfangsplatz, "leaving" = verschwindet, sobald der Spieler weg ist, "carried" = im Inventar,
 # "placed" = vom Spieler abgesetzt, "fleeing" = rennt nach Hause
@@ -25,6 +28,7 @@ var notes: Sprite3D
 @onready var player: Node3D = get_node("../Player")
 @onready var dialog: Control = get_node("../Dialog")
 @onready var inventar: Control = get_node("../Inventar")
+@onready var hunger: Control = get_node("../Hunger")
 @onready var fuchs: Node3D = get_node("../Fuchs")
 @onready var bubble: Node3D = $Bubble
 @onready var bubble_label: Label3D = $Bubble/Label
@@ -38,6 +42,7 @@ func _ready() -> void:
 	notes.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	notes.position = bubble.position
 	add_child(notes)
+	Hinweis.add_to(self, "[E] Sprechen", func(): return bubble.visible)
 
 
 func _process(delta: float) -> void:
@@ -61,21 +66,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if state == "placed":
-		dialog.open("Kolobok", ["Gehen wir weiter!", "Warte hier auf mich."], _on_placed, "Und jetzt?")
+		dialog.open("Kolobok", ["Gehen wir weiter!", "Warte hier auf mich.", EAT], _on_placed, "Und jetzt?")
 	else:
-		dialog.open("Kolobok", ["Ich komme später wieder.", "Mir geht's gut. Und dir?"], _on_greeting, "Hallo! Wie geht's?", _on_cancel)
+		dialog.open("Kolobok", ["Ich komme später wieder.", "Mir geht's gut. Und dir?", EAT], _on_greeting, "Hallo! Wie geht's?", _on_cancel)
 
 
 func _on_greeting(index: int) -> void:
-	if index == 0:
+	if index == 2:
+		_get_eaten()
+	elif index == 0:
 		state = "leaving"
 	else:
-		dialog.open("Kolobok", ["Komm mit!", "Ich komme später wieder."], _on_offer,
+		dialog.open("Kolobok", ["Komm mit!", "Ich komme später wieder.", EAT], _on_offer,
 			"Ich habe Angst, hier allein zu bleiben. Nimm mich mit, vielleicht kann ich dir helfen!", _on_cancel)
 
 
 func _on_offer(index: int) -> void:
-	if index == 0:
+	if index == 2:
+		_get_eaten()
+	elif index == 0:
 		state = "carried"
 		hide()
 		inventar.add(2, icon)
@@ -85,7 +94,9 @@ func _on_offer(index: int) -> void:
 
 # Abgesetzt angesprochen: wieder mitnehmen oder stehen lassen.
 func _on_placed(index: int) -> void:
-	if index == 0:
+	if index == 2:
+		_get_eaten()
+	elif index == 0:
 		state = "carried"
 		hide()
 		inventar.add(2, icon)
@@ -94,6 +105,13 @@ func _on_placed(index: int) -> void:
 # Dialog mit Esc abgebrochen: wie "Ich komme später wieder."
 func _on_cancel() -> void:
 	state = "leaving"
+
+
+# Domowoi isst ihn auf: weg, und Domowoi ist ganz satt.
+func _get_eaten() -> void:
+	state = "eaten"
+	hide()
+	hunger.eat(1.0)
 
 
 # Der Fuchs hat ihn erreicht.

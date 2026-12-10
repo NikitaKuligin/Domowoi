@@ -8,6 +8,10 @@ extends Node3D
 @onready var inventar: Control = get_tree().current_scene.get_node("Inventar")
 
 
+func _ready() -> void:
+	Hinweis.add_to(self, "[E] Nehmen", _player_near)
+
+
 func _process(delta: float) -> void:
 	rotation.y += delta # langsam drehen, damit man sie bemerkt
 
