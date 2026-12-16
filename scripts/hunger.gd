@@ -13,7 +13,7 @@ var satiety := 0.0
 var complain_timer := complain_every # voll, damit er gleich am Anfang einmal klagt
 var bar: ProgressBar
 
-@onready var player: Node3D = get_node("../Player")
+@onready var player: Node3D = %Player
 
 
 func _ready() -> void:
@@ -58,8 +58,8 @@ func _process(delta: float) -> void:
 		satiety = maxf(0.0, satiety - drain * (1.0 if player.form == "domowoi" else other_form_factor) * delta)
 		if satiety == 0.0: # gerade leer geworden
 			complain_timer = complain_every
-			if player.form != "domowoi":
-				player.become_domowoi()
+	if satiety == 0.0 and player.form != "domowoi" and not player.jumping: # erst nach der Landung, sonst ertrinkt er über dem Wasser
+		player.become_domowoi()
 	if satiety == 0.0:
 		complain_timer += delta
 		if complain_timer >= complain_every:

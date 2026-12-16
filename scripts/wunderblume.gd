@@ -5,9 +5,9 @@ extends Node3D
 @export var pickup_radius := 0.5
 @export var icon: Texture2D = preload("res://textures/ui/Icon_Wunderblume.png")
 
-@onready var player: Node3D = get_node("../Player")
-@onready var inventar: Control = get_node("../Inventar")
-@onready var kikimora: Node3D = get_node("../Kikimora")
+@onready var player: Node3D = %Player
+@onready var inventar: Control = %Inventar
+@onready var kikimora: Node3D = %Kikimora
 
 
 func _ready() -> void:
@@ -15,8 +15,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and player.form == "domowoi" and player.wants_interact(event) and _player_near():
-		inventar.add(3, icon)
+	if visible and player.wants_interact(event) and _player_near():
+		inventar.add(Inventar.WUNDERBLUME, icon)
 		kikimora.wake()
 		get_viewport().set_input_as_handled()
 		hide()

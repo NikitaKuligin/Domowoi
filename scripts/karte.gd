@@ -14,15 +14,22 @@ const EXTENT := 12.0 # in alten Maßen, also vor SCALE
 const HEIGHT_MIN := -0.3
 const HEIGHT_MAX := 0.2
 const WATER_Y := -0.0229 * SCALE # Höhe der Wasseroberfläche im Sumpf
+# In heutigen Metern (nach SCALE): Kartenmitte (x, z) für Minikarte und Horizont,
+# und Seitenlänge des Kartenbilds von oben (textures/ui/Karte_oben.png, tools/karte_backen.gd).
+const CENTER := Vector2(-0.5, -0.25)
+const TOP_VIEW_SIZE := 35.5
 
 static var water_mask: Image = preload("res://textures/swamp/Wassermaske.png").get_image()
 static var height_map: Image = preload("res://textures/terrain/Hoehenkarte.png").get_image()
 static var swamp_area: Image = preload("res://textures/swamp/Sumpfgebiet.png").get_image()
 static var swamp_fog: Image = preload("res://textures/swamp/Sumpfnebel.png").get_image()
+# Hingelegte Holzbretter über dem Wasser (holz.gd): [von, bis, halbe Breite, Höhe der Oberkante].
+# Dort ist kein Wasser mehr, man läuft auf dem Brett.
+static var bridges: Array = []
 
 
 static func is_water(p: Vector3) -> bool:
-	return _sample(water_mask, p) > 0.5
+	return _sample(water_mask, p) > 0.5 and bridge_top(p) == -INF
 
 
 static func in_swamp(p: Vector3) -> bool:
@@ -48,7 +55,18 @@ static func _sample(img: Image, p: Vector3) -> float:
 
 # Höhe, auf der man steht: Boden oder, wo er tiefer liegt, Wasseroberfläche.
 static func surface(p: Vector3) -> float:
-	return maxf(height(p), WATER_Y)
+	return maxf(maxf(height(p), WATER_Y), bridge_top(p))
+
+
+# Oberkante des Bretts, auf dem p (waagerecht) liegt, sonst -INF.
+static func bridge_top(p: Vector3) -> float:
+	var top := -INF
+	for b in bridges:
+		var a := Vector2(b[0].x, b[0].z)
+		var c := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, Vector2(b[1].x, b[1].z))
+		if c.distance_to(Vector2(p.x, p.z)) < b[2]:
+			top = maxf(top, b[3])
+	return top
 
 
 # Schiebt Punkt p aus allen Hindernissen heraus (Gruppe "Hindernis", Radius als Meta "radius").

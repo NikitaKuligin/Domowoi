@@ -8,10 +8,10 @@ extends Label3D
 const GAP := 0.06 # Abstand über der Oberkante des Objekts
 
 var near: Callable
-var lift: float # Höhe über dem Ursprung des Objekts
+var lift: float # Höhe über dem Ursprung des Objekts, bei dessen Größe 1 (wächst mit, z. B. der satte Fuchs)
 var target: Node3D
 
-@onready var player: Node3D = get_tree().current_scene.get_node("Player")
+@onready var player: Node3D = get_tree().current_scene.get_node("%Player") # Hinweise entstehen zur Laufzeit, % geht nur über die Hauptszene
 
 
 # Hängt einen Hinweis an obj. near = Bedingung, wann er zu sehen ist (z. B. obj._player_near).
@@ -39,12 +39,12 @@ func _ready() -> void:
 	for g: GeometryInstance3D in target.find_children("*", "GeometryInstance3D", true, false):
 		if not g is Label3D:
 			top = maxf(top, (g.global_transform * g.get_aabb()).end.y)
-	lift = (top if top > -INF else target.global_position.y) - target.global_position.y + GAP
+	lift = ((top if top > -INF else target.global_position.y) - target.global_position.y) / target.global_basis.get_scale().y
 	visible = false
 
 
 func _process(_delta: float) -> void:
-	global_position = target.global_position + Vector3.UP * lift
+	global_position = target.global_position + Vector3.UP * (lift * target.global_basis.get_scale().y + GAP)
 	var bubble: Sprite3D = player.bubble
 	if bubble.visible: # spricht der Spieler gerade, rückt der Hinweis über seine Sprechblase, sonst verdeckt sie ihn
 		global_position.y = maxf(global_position.y, (bubble.global_transform * bubble.get_aabb()).end.y + GAP)

@@ -20,8 +20,8 @@ var target: Node3D
 var hide_spot: Vector3
 var hide_rot: float # Blickrichtung am Versteck
 
-@onready var player: Node3D = get_node("../Player")
-@onready var dialog: Control = get_node("../Dialog")
+@onready var player: Node3D = %Player
+@onready var dialog: Control = %Dialog
 
 
 func _ready() -> void:

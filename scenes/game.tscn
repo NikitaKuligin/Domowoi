@@ -45,8 +45,17 @@
 [ext_resource type="Script" path="res://scripts/pfeil.gd" id="44_pfeil"]
 [ext_resource type="Script" path="res://scripts/hunger.gd" id="45_hunger"]
 [ext_resource type="Texture2D" uid="uid://b508f3oek07u3" path="res://textures/swamp/Seerosen Blatt Gro.png" id="46_seerose"]
+[ext_resource type="Shader" path="res://shaders/himmel.gdshader" id="47_himmel"]
+[ext_resource type="Texture2D" path="res://textures/sky/qwantani_noon_puresky_2k.hdr" id="48_hdr"]
+[ext_resource type="Script" path="res://scripts/horizont.gd" id="49_horizont"]
+[ext_resource type="PackedScene" path="res://models/environment/Holz/Holz.glb" id="50_holz"]
+[ext_resource type="Script" path="res://scripts/holz.gd" id="51_holz"]
+[ext_resource type="Script" path="res://scripts/buch.gd" id="52_buch"]
+[ext_resource type="Script" path="res://scripts/minikarte.gd" id="53_minikarte"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("47_himmel")
+shader_parameter/panorama = ExtResource("48_hdr")
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
@@ -123,16 +132,26 @@ shader_parameter/uv2_offset = Vector3(0, 0, 0)
 environment = SubResource("Env")
 script = ExtResource("13_wetter")
 
+[node name="Holz" parent="." instance=ExtResource("50_holz")]
+transform = Transform3D(0.048224, 0.068027, -0.181788, 0.193314, 0.0, 0.051282, 0.017443, -0.188075, -0.065753, 9.670472, 0.350491, 9.112404)
+script = ExtResource("51_holz")
+
+[node name="Horizont" type="Node3D" parent="."]
+script = ExtResource("49_horizont")
+
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=670117994]
+unique_name_in_owner = true
 transform = Transform3D(0.8775825, -0.3755469, 0.2980157, 0, 0.62161, 0.7833269, -0.4794255, -0.687434, 0.545514, 0, 0, 0)
 shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 8.0
 
 [node name="Map" parent="." unique_id=1973408425 instance=ExtResource("1_map")]
+unique_name_in_owner = true
 transform = Transform3D(7.083455, 0, 0, 0, 3, 0, 0, 0, 7.092179, 0.01084471, 0, 0.02554679)
 
 [node name="Player" type="Node3D" parent="." unique_id=55407631]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.3175, -0.006863, 9.09)
 script = ExtResource("3_player")
 
@@ -164,6 +183,7 @@ font_size = 22
 outline_size = 0
 
 [node name="Kolobok" type="Node3D" parent="." unique_id=2067744056]
+unique_name_in_owner = true
 transform = Transform3D(-0.9972179, 0, 0.07454284, 0, 1, 0, -0.07454284, 0, -0.9972179, -0.6900699, -0.017863, 5.515092)
 script = ExtResource("6_npc")
 
@@ -195,12 +215,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.955773, -0.005961, 4.683599
 transform = Transform3D(0.8, 0, 0.6, 0, 1, 0, -0.6, 0, 0.8, -5.037145, -0.017882, 7.005102)
 
 [node name="Frog" type="Node3D" parent="." unique_id=896002106]
+unique_name_in_owner = true
 script = ExtResource("10_frog")
 
 [node name="Model" parent="Frog" unique_id=1380538014 instance=ExtResource("9_frog")]
 transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.15, 0, 0, 0)
 
 [node name="Wunderblume" parent="." unique_id=1818172349 instance=ExtResource("5_p57ef")]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.511204, 0.492059, -7.818998)
 script = ExtResource("24_wunderblume")
 
@@ -209,6 +231,7 @@ material_override = SubResource("ShaderMaterial_vtaks")
 surface_material_override/0 = SubResource("ShaderMaterial_vtaks")
 
 [node name="Kikimora" type="Node3D" parent="." unique_id=1458207733]
+unique_name_in_owner = true
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6.6, -0.03435, -7.8)
 script = ExtResource("23_kikimora")
 
@@ -218,6 +241,7 @@ script = ExtResource("35_material")
 vertex_colors = true
 
 [node name="Inventar" type="Control" parent="." unique_id=2067693690]
+unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -228,6 +252,7 @@ mouse_filter = 2
 script = ExtResource("12_inventar")
 
 [node name="Hunger" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -237,7 +262,29 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("45_hunger")
 
+[node name="Buch" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("52_buch")
+
+[node name="Minikarte" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("53_minikarte")
+
 [node name="Dialog" type="Control" parent="." unique_id=264860327]
+unique_name_in_owner = true
 process_mode = 3
 visible = false
 layout_mode = 3
@@ -552,6 +599,7 @@ transform = Transform3D(-0.816327, 0, 0.626005, 0, 1.028723, 0, -0.626005, 0, -0
 transform = Transform3D(-0.941331, 0, -0.472113, 0, 1.053088, 0, 0.472113, 0, -0.941331, 8.625, -0.017682, -13.875)
 
 [node name="Fuchs" type="Node3D" parent="." unique_id=142005202]
+unique_name_in_owner = true
 transform = Transform3D(-0.9692687, 0, -0.2460025, 0, 1, 0, 0.2460025, 0, -0.9692687, 0.0898893, -0.008841, 8.204988)
 script = ExtResource("34_fuchs")
 
@@ -561,6 +609,7 @@ script = ExtResource("35_material")
 vertex_colors = true
 
 [node name="Accessoirs" parent="." instance=ExtResource("36_accessoirs")]
+unique_name_in_owner = true
 
 [node name="Boot" parent="Accessoirs" index="7"]
 transform = Transform3D(0.194212, 0.0, 0.207268, 0.0, 0.3, 0.0, -0.533592, 0.0, 0.075439, 8.35, 0.135758, 11.75)

@@ -24,9 +24,9 @@ var side := "far" # "far" = drüben, "to_river" = läuft zum ersten Blatt, "cros
 
 const KRONE := preload("res://scenes/krone.tscn")
 
-@onready var player: Node3D = get_node("../Player")
-@onready var dialog: Control = get_node("../Dialog")
-@onready var inventar: Control = get_node("../Inventar")
+@onready var player: Node3D = %Player
+@onready var dialog: Control = %Dialog
+@onready var inventar: Control = %Inventar
 @onready var anim: AnimationPlayer = find_children("*", "AnimationPlayer", true, false)[0]
 
 
@@ -111,7 +111,7 @@ func _ground(p: Vector3) -> Vector3:
 func _unhandled_input(event: InputEvent) -> void:
 	if player.wants_interact(event) and _player_near():
 		get_viewport().set_input_as_handled()
-		if inventar.has(5):
+		if inventar.has(Inventar.PFEIL):
 			dialog.open("Frosch", ["Hier ist dein Pfeil!", "Noch nicht."], _on_answer, "Hast du meinen goldenen Pfeil gefunden?")
 		else:
 			dialog.open("Frosch", ["Ich suche ihn.", "Keine Zeit."], func(_i): declined = true,
@@ -122,7 +122,7 @@ func _on_answer(index: int) -> void:
 	if index == 1:
 		declined = true
 		return
-	inventar.take(5)
+	inventar.take(Inventar.PFEIL)
 	var krone := KRONE.instantiate()
 	krone.position = Vector3(position.x, Karte.surface(position), position.z)
 	get_parent().add_child(krone)

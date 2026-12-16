@@ -25,11 +25,11 @@ var state := "home"
 var home: Vector3
 var notes: Sprite3D
 
-@onready var player: Node3D = get_node("../Player")
-@onready var dialog: Control = get_node("../Dialog")
-@onready var inventar: Control = get_node("../Inventar")
-@onready var hunger: Control = get_node("../Hunger")
-@onready var fuchs: Node3D = get_node("../Fuchs")
+@onready var player: Node3D = %Player
+@onready var dialog: Control = %Dialog
+@onready var inventar: Control = %Inventar
+@onready var hunger: Control = %Hunger
+@onready var fuchs: Node3D = %Fuchs
 @onready var bubble: Node3D = $Bubble
 @onready var bubble_label: Label3D = $Bubble/Label
 
@@ -87,7 +87,7 @@ func _on_offer(index: int) -> void:
 	elif index == 0:
 		state = "carried"
 		hide()
-		inventar.add(2, icon)
+		inventar.add(Inventar.KOLOBOK, icon)
 	else:
 		state = "leaving"
 
@@ -99,7 +99,7 @@ func _on_placed(index: int) -> void:
 	elif index == 0:
 		state = "carried"
 		hide()
-		inventar.add(2, icon)
+		inventar.add(Inventar.KOLOBOK, icon)
 
 
 # Dialog mit Esc abgebrochen: wie "Ich komme später wieder."

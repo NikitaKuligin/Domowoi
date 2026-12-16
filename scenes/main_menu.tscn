@@ -40,6 +40,13 @@ theme_override_font_sizes/font_size = 56
 text = "Domowoi"
 horizontal_alignment = 1
 
+[node name="Weiter" type="Button" parent="Center/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Weiter"
+
 [node name="Start" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
@@ -52,5 +59,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Beenden"
 
+[connection signal="pressed" from="Center/VBox/Weiter" to="." method="_set_open" binds= [false]]
 [connection signal="pressed" from="Center/VBox/Start" to="." method="_on_start_pressed"]
 [connection signal="pressed" from="Center/VBox/Exit" to="." method="_on_exit_pressed"]

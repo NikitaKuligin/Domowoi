@@ -6,8 +6,8 @@ extends Node3D
 @export var pickup_radius := 0.5
 @export var icon: Texture2D = preload("res://textures/ui/Icon_Erdbeere.png")
 
-@onready var player: Node3D = get_tree().current_scene.get_node("Player")
-@onready var inventar: Control = get_tree().current_scene.get_node("Inventar")
+@onready var player: Node3D = %Player
+@onready var inventar: Control = %Inventar
 
 
 func _ready() -> void:
@@ -17,7 +17,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player.wants_interact(event) and _player_near():
-		inventar.add(1, icon)
+		inventar.add(Inventar.ERDBEERE, icon)
 		get_viewport().set_input_as_handled()
 		queue_free()
 

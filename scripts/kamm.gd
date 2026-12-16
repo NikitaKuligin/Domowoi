@@ -21,8 +21,8 @@ var thrown := false # wurde schon einmal geworfen (liegt also nicht mehr beim Ha
 var flight: Tween
 var bushes: Array[Node3D] = []
 
-@onready var player: Node3D = get_tree().current_scene.get_node("Player")
-@onready var inventar: Control = get_tree().current_scene.get_node("Inventar")
+@onready var player: Node3D = get_tree().current_scene.get_node("%Player")
+@onready var inventar: Control = get_tree().current_scene.get_node("%Inventar")
 
 
 func _ready() -> void:
@@ -49,7 +49,7 @@ func recall() -> void:
 
 
 func _pick_up() -> void:
-	inventar.add(4, icon)
+	inventar.add(Inventar.KAMM, icon)
 	thrown = false
 	if flight:
 		flight.kill()

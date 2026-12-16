@@ -18,8 +18,8 @@ var top: float # Höhe des Modells, wenn sie ganz aufgetaucht ist
 var rise: Tween
 
 @onready var model: Node3D = $Model
-@onready var player: Node3D = get_node("../Player")
-@onready var kolobok: Node3D = get_node("../Kolobok")
+@onready var player: Node3D = %Player
+@onready var kolobok: Node3D = %Kolobok
 
 
 func _ready() -> void:
