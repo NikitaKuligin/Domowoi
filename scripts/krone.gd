@@ -1,5 +1,5 @@
 extends Node3D
-# Krone: dreht sich langsam. Steht der Spieler davor und drückt E, kommt sie ins Inventarfeld 1,
+# Krone: dreht sich langsam. Steht der Spieler davor und drückt E, kommt sie ins Inventar,
 # und im Buch der Verwandlungen steht nun der Frosch.
 
 @export var pickup_radius := 0.5

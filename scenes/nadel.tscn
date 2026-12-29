@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/fund.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://textures/ui/Icon_Nadel.png" id="2_icon"]
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+albedo_color = Color(1, 0.78, 0.25, 1)
+metallic = 1.0
+roughness = 0.3
+
+[sub_resource type="CylinderMesh" id="Schaft"]
+material = SubResource("Gold")
+top_radius = 0.005
+bottom_radius = 0.0005
+height = 0.16
+
+[sub_resource type="TorusMesh" id="Oehr"]
+material = SubResource("Gold")
+inner_radius = 0.007
+outer_radius = 0.013
+
+[node name="Nadel" type="Node3D"]
+script = ExtResource("1_script")
+slot = 7
+icon = ExtResource("2_icon")
+
+[node name="Schaft" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.97, 0.242, 0, -0.242, 0.97, 0, 0, 0, 1, 0.015, 0.06, 0)
+mesh = SubResource("Schaft")
+
+[node name="Oehr" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.97, 0, 0.242, -0.242, 0, 0.97, 0, -1, 0, 0.0365, 0.146, 0)
+mesh = SubResource("Oehr")

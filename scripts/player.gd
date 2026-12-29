@@ -8,18 +8,21 @@ extends Node3D
 # sonst könnte man Kikimora entkommen, indem man sich absichtlich ertränkt.
 # Steht er auf der Insel wieder auf, kommt außerdem ein geworfener Kamm samt Büschen zurück ins Inventar.
 # Fluss und Sumpf unterscheidet der Sumpfnebel: über dem Fluss ist er 0 (Karte.swamp_density).
-# Hunger (hunger.gd): hungrig läuft Domowoi ganz langsam und kann sich nicht verwandeln. Taste 2 isst eine Erdbeere.
-# Mit der Krone (Taste 1) wird der Spieler zum Frosch: er hüpft (Animation). Ohne Kollision.
+# Hunger (hunger.gd): hungrig läuft Domowoi ganz langsam und kann sich nicht verwandeln. Erdbeeren machen satt.
+# Krone, Erdbeere, Kolobok und Kamm benutzt er mit der Taste des Felds, auf dem sie in der Schnellleiste liegen (inventar.gd, _use).
+# Mit der Krone wird der Spieler zum Frosch: er hüpft (Animation). Ohne Kollision.
 # Im Sumpf kann der Frosch nur auf Seerosenblättern stehen: läuft er aufs Wasser zu, springt er von selbst
 # auf das nächste Blatt in Laufrichtung (oder zurück ans Ufer), wenn es nah genug ist. Sonst ertrinkt er wie Domowoi.
-# Noch einmal Taste 1 macht ihn wieder zu Domowoi.
-# Taste 3 setzt Kolobok aus dem Inventar an der aktuellen Stelle ab.
-# Taste 5 wirft den Kamm in Blickrichtung (nur Domowoi), wo er landet, wachsen Büsche (siehe kamm.gd).
-# Hindernisse wie diese Büsche kann man nicht durchlaufen, man gleitet an ihnen entlang (Karte.push_out).
+# Noch einmal die Krone macht ihn wieder zu Domowoi.
+# Kolobok setzt er an der aktuellen Stelle ab.
+# Den Kamm wirft er in Blickrichtung (nur Domowoi), wo er landet, wachsen Büsche (siehe kamm.gd).
+# Hindernisse wie diese Büsche, das Haus und Baumstämme (hindernisse.gd) kann man nicht durchlaufen, man gleitet an ihnen entlang (Karte.push_out).
+# Durch Schilf und Gras am Sumpfufer läuft er einfach hindurch, dahinter ist gleich das Wasser.
 # Die Höhe kommt aus der Höhenkarte (Karte.surface): Boden, Steg, hingelegtes Brett oder Wasseroberfläche.
-# Den Steg zu Kikimoras Insel betritt Domowoi nicht (er hat eine Lücke): er bleibt stehen und sagt, dass er einen
-# anderen Weg braucht. Der andere Weg ist das Brett vom Haus (holz.gd).
-# Q öffnet das Buch der Verwandlungen (buch.gd).
+# Den kaputten Steg zu Kikimoras Insel betritt Domowoi nicht: er bleibt stehen und sagt, was er braucht.
+# Liegt das Brett über der Lücke (holz.gd), kann er hinüber. Der andere Weg zur Insel: als Frosch über die Seerosen.
+# Jeder Tod kostet Energie (death_cost).
+# Q öffnet das Buch (buch.gd).
 
 @export var speed := 1.0
 @export var frog_speed := 0.6 # der Frosch ist langsamer als Domowoi
@@ -29,17 +32,20 @@ extends Node3D
 @export var mouse_sensitivity := 0.003 # Drehung pro Pixel Mausbewegung (Radiant)
 @export var pitch_min := -1.2 # Kamera höchstens so steil von oben (Radiant)
 @export var pitch_max := -0.05 # und höchstens so flach, sonst rutscht die Kamera unter den Boden
-@export var map_half_size := 17.4 # Karte ist ca. 36x36, weiter geht es nicht
+@export var camera_distance := 1.0 # Abstand der Kamera, vor Haus und Bäumen rückt sie näher heran
+@export var camera_return := 2.0 # so schnell geht sie danach wieder zurück (Meter pro Sekunde)
+@export var edge_walk := 0.6 # so weit kommt man über den Rand des Geländes hinaus: bis an die ersten Bäume (waldrand.gd)
 @export var sink_time := 3.0 # Sekunden bis Domowoi ganz im Sumpf verschwunden ist
 @export var sink_depth := 0.35 # so tief sinkt das Modell ein
-@export var respawn_point := Vector3(-2.25, 0, 1.875) # Eingang zum Sumpf (Weg vom Kolobok her)
+@export var respawn_point := Vector3(-2.25, 0, 1.875) # Eingang zum Sumpf (Weg von Alyonuschka her)
 @export var respawn_look := Vector3(-3.3, 0, -0.75) # dorthin schaut er nach dem Wiedergeboren-Werden
 @export var respawn_island := Vector3(-4.9, 0, -7.4) # Insel mit der Wunderblume, nach Kikimora
 @export var respawn_island_look := Vector3(-3.0, 0, -7.4)
 @export var island_radius := 1.5 # wer so nah an der Wunderblume ertrinkt, steht auf der Insel wieder auf
-@export var respawn_frog := Vector3(-12.3, 0, 6.75) # am Ostufer bei den Flussblättern, wenn der Frosch weg oder noch drüben ist
+@export var respawn_frog := Vector3(-12.3, 0, 6.75) # am Ostufer bei den Flussblättern, wenn der Frosch noch drüben ist
 @export var frog_offset := Vector3(0.35, 0, 0) # so weit neben dem Frosch (+x oder -x, je nachdem wo Land ist) steht er auf
 @export var black_time := 1.0 # so lange bleibt der Bildschirm ganz schwarz
+@export var death_cost := 0.25 # so viel Energie kostet jeder Tod (Anteil der vollen Leiste)
 @export var fade_time := 0.4 # Ab- und Aufblenden
 @export var jump_range := 0.8 # so weit springt der Frosch höchstens (Meter)
 @export var jump_angle := 50.0 # Ziel darf so weit (Grad) neben der Laufrichtung liegen
@@ -50,24 +56,28 @@ extends Node3D
 # Aktuelle Gestalt des Spielers: "domowoi" oder "frosch".
 var form := "domowoi"
 var dying := false
+var blackout := false # Bildschirm ist (fast) schwarz: solange kein Pausenmenü und kein Dialog, die lägen unsichtbar darunter
 var death_cause := "sumpf" # "fluss", "sumpf", "insel" oder "kikimora": bestimmt, wo er wieder aufsteht
 var jumping := false
 var say_count := 0 # damit eine ältere Sprechblase eine neuere nicht zu früh ausblendet
 var steg_rect: Rect2 # Grundfläche des Stegs zur Insel, dort springt der Frosch nicht
-var anim: AnimationPlayer # nur beim Frosch, Domowoi hat keine Animationen
+var anim: AnimationPlayer # nur beim Frosch, Domowois Schritte macht laufen.gd
 
 const DOMOWOI_SCENE := preload("res://models/characters/Domowoi/Domowoi.glb")
 const DOMOWOI_SCALE := 0.128
 const DOMOWOI_LIFT := 0.18 # Ursprung des Modells liegt in der Körpermitte, so stehen die Füße auf dem Boden
 const FROG_SCENE := preload("res://models/characters/Frog Pet/Frog Pet.glb") # ohne Krone, die trägt nur der NPC-Frosch (scenes/frog_pet.tscn)
 const FROG_SCALE := 0.15
-const STEG_TEXT := "Hier komme ich nicht weiter.\nIch muss einen anderen Weg finden."
+const STEG_TEXT := "Der Steg ist kaputt.\nIch brauche ein Brett aus einer Birke."
+const PLANK_TEXT := "Hier kann ich das Brett hinlegen."
 
 @onready var model: Node3D = $Model
 @onready var pivot: Node3D = $CameraPivot
+@onready var arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var bubble: Node3D = $Bubble
 @onready var hunger: Control = %Hunger
 @onready var inventar: Control = %Inventar
+@onready var ziele: Control = %Ziele
 @onready var kolobok: Node3D = %Kolobok
 @onready var kikimora: Node3D = %Kikimora
 @onready var kamm: Node3D = get_node("%Accessoirs/Kamm")
@@ -82,6 +92,7 @@ func _ready() -> void:
 		steg_rect = r if steg_rect.size == Vector2.ZERO else steg_rect.merge(r)
 	steg_rect = steg_rect.grow(0.05)
 	position.y = Karte.surface(position)
+	_add_steps()
 	bubble.hide() # die Sprechblase zeigt say(), z. B. der Hunger gleich am Anfang
 
 
@@ -109,24 +120,41 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED # nach Fensterwechsel per Klick wieder einfangen
 	elif event is InputEventKey and event.pressed and not event.echo and not dying and not jumping:
-		match event.physical_keycode:
-			KEY_1: # Krone: in den Frosch verwandeln, noch einmal 1 = zurück zu Domowoi
-				if form != "domowoi":
-					become_domowoi()
-				elif inventar.has(Inventar.KRONE):
-					if hunger.is_hungry():
-						say("Erst essen!")
-					else:
-						become_frog()
-			KEY_2: # Erdbeere essen
-				if inventar.take(Inventar.ERDBEERE):
-					hunger.eat(berry_food)
-			KEY_3: # Kolobok hier absetzen
-				if inventar.take(Inventar.KOLOBOK):
-					kolobok.place(global_position)
-			KEY_5: # Kamm werfen, dorthin wo Domowoi hinschaut
-				if form == "domowoi" and inventar.take(Inventar.KAMM):
-					kamm.throw(global_position, Vector3(sin(model.rotation.y), 0, cos(model.rotation.y)))
+		var slot: int = event.physical_keycode - KEY_1
+		if slot >= 0 and slot < inventar.quick.size():
+			_use(inventar.on_slot(slot))
+
+
+# Benutzt das Ding aus der Schnellleiste. Was hier nicht steht (Pfeil, Brett, Nadel, Wunderblume), braucht er nur für andere Figuren und mit E.
+func _use(item: int) -> void:
+	match item:
+		Inventar.KRONE: # in den Frosch verwandeln, noch einmal = zurück zu Domowoi
+			if form != "domowoi":
+				become_domowoi()
+			elif hunger.is_hungry():
+				say("Erst essen!")
+			else:
+				become_frog()
+		Inventar.ERDBEERE:
+			if hunger.satiety + berry_food > 1.0: # passt nicht mehr ganz hinein, wäre verschwendet
+				say("Ich bin satt!")
+			elif inventar.take(Inventar.ERDBEERE):
+				hunger.eat(berry_food)
+		Inventar.KOLOBOK: # hier absetzen, nur als Domowoi: auf einem Seerosenblatt käme er nie wieder an ihn heran
+			if form != "domowoi":
+				say("Das geht nur als Domowoi.")
+			elif inventar.take(Inventar.KOLOBOK):
+				kolobok.place(global_position)
+		Inventar.KAMM: # werfen, dorthin wo Domowoi hinschaut
+			if form == "domowoi" and inventar.take(Inventar.KAMM):
+				kamm.throw(global_position, Vector3(sin(model.rotation.y), 0, cos(model.rotation.y)))
+
+
+# Kamera: ein Hindernis schiebt sie sofort heran (SpringArm3D), zurück gleitet sie langsam, sonst ruckt sie an jedem Baum.
+func _physics_process(delta: float) -> void:
+	var now := arm.get_hit_length()
+	arm.spring_length = minf(camera_distance, now + camera_return * delta) if now > 0.0 else camera_distance
+	model.visible = now == 0.0 or now > 0.25 # ganz nah würde sie von innen in die Figur schauen
 
 
 func _process(delta: float) -> void:
@@ -145,9 +173,12 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.1) # bei einem Ruckler keinen Riesenschritt über Steg, Wasser oder Büsche hinweg
 	var v := (speed if form == "domowoi" else frog_speed) * (hungry_factor if hunger.is_hungry() else 1.0)
 	var next := Karte.push_out(position + dir * v * delta, body_radius)
-	if form == "domowoi" and _on_steg(next) and not _on_steg(position):
-		if not (bubble.visible and bubble.get_node("Label").text == STEG_TEXT):
-			say(STEG_TEXT)
+	if form == "domowoi" and Karte.bridges.is_empty() and _on_steg(next) and not _on_steg(position):
+		var text := PLANK_TEXT if inventar.has(Inventar.HOLZ) else STEG_TEXT
+		if not (bubble.visible and bubble.get_node("Label").text == text):
+			say(text)
+		if text == STEG_TEXT:
+			ziele.set_goal("steg", "Der Steg zur Blume ist kaputt: Fälle eine Birke für ein Brett.")
 		return
 	if form == "frosch" and _drowns_at(next):
 		var goal = _jump_goal(dir)
@@ -155,8 +186,9 @@ func _process(delta: float) -> void:
 			_jump_to(goal)
 			return
 	position = next
-	position.x = clampf(position.x, -map_half_size, map_half_size)
-	position.z = clampf(position.z, -map_half_size, map_half_size)
+	var area := Karte.LAND.grow(edge_walk)
+	position.x = clampf(position.x, area.position.x, area.end.x)
+	position.z = clampf(position.z, area.position.y, area.end.y)
 	position.y = Karte.surface(position) # dem Gelände folgen
 	model.rotation.y = lerp_angle(model.rotation.y, atan2(dir.x, dir.z), turn_speed * delta) # weich drehen
 	if _drowns_at(position):
@@ -224,7 +256,7 @@ func _jump_to(goal: Vector3) -> void:
 # Für Figuren und Gegenstände: Will der Spieler gerade mit etwas in der Nähe interagieren?
 # Nur mit E und nur als Domowoi.
 func wants_interact(event: InputEvent) -> bool:
-	if dying:
+	if dying or blackout:
 		return false
 	return form == "domowoi" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E
 
@@ -254,6 +286,7 @@ func caught() -> void:
 
 # Bildschirm schwarz, im Dunkeln zurück an den Ort zum Wiederaufstehen, dann wieder hell.
 func _black_and_respawn() -> void:
+	blackout = true
 	var layer := CanvasLayer.new()
 	layer.layer = 100 # über Inventar und Dialog
 	var black := ColorRect.new()
@@ -268,13 +301,14 @@ func _black_and_respawn() -> void:
 	tween.tween_interval(black_time)
 	tween.tween_property(black, "color:a", 0.0, fade_time)
 	tween.tween_callback(layer.queue_free)
+	tween.tween_callback(func(): blackout = false)
 
 
 # Wieder Domowoi, je nach Todesart beim Frosch, am Eingang zum Sumpf oder auf Kikimoras Insel.
 func _respawn() -> void:
 	var spot := respawn_point
 	var look := respawn_look
-	var frog := get_node_or_null("%Frog") as Node3D # verschwindet, sobald er die Krone hergegeben hat
+	var frog := %Frog # ist sie als Prinzessin schon gegangen, steht er bei respawn_frog auf
 	match death_cause:
 		"kikimora", "insel":
 			spot = respawn_island
@@ -283,7 +317,7 @@ func _respawn() -> void:
 		"fluss":
 			spot = respawn_frog
 			look = respawn_frog + frog_offset * 2
-			for off in ([frog_offset, -frog_offset] if frog and frog.side == "near" else []): # neben dem Frosch, wenn er auf unserer Seite ist
+			for off in ([frog_offset, -frog_offset] if frog.side == "near" else []): # neben dem Frosch, wenn er auf unserer Seite ist
 				if not Karte.is_water(frog.global_position + off):
 					spot = frog.global_position + off
 					look = frog.global_position
@@ -298,6 +332,8 @@ func _respawn() -> void:
 	model.rotation.y = atan2(dir.x, dir.z)
 	pivot.rotation.y = atan2(-dir.x, -dir.z) # Kamera schaut in dieselbe Richtung
 	kikimora.sleep()
+	hunger.satiety = maxf(0.0, hunger.satiety - death_cost)
+	say("Puh! Das hat Kraft gekostet.", 4.0)
 	jumping = false
 	dying = false
 
@@ -320,6 +356,13 @@ func become_domowoi() -> void:
 		sink()
 
 
+# Laufanimation (laufen.gd) an Domowois Modell hängen und mit den Schrittgeräuschen (schritte.gd) verbinden.
+func _add_steps() -> void:
+	var steps := Laufen.new()
+	steps.step.connect($Schritte.step)
+	model.add_child(steps)
+
+
 # Neues Modell an Stelle des alten, Blickrichtung bleibt.
 func _swap_model(scene: PackedScene, model_scale: float, lift := 0.0) -> void:
 	var facing := model.rotation.y
@@ -328,4 +371,6 @@ func _swap_model(scene: PackedScene, model_scale: float, lift := 0.0) -> void:
 	model.scale = Vector3.ONE * model_scale
 	model.position.y = lift
 	model.rotation.y = facing
+	if scene == DOMOWOI_SCENE:
+		_add_steps()
 	add_child(model)

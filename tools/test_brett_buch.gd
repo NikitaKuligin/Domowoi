@@ -1,10 +1,13 @@
 extends SceneTree
-# Prüft Brett, Steg-Sperre, Buch und Minikarte im laufenden Spiel. Aufruf aus dem Projektordner:
+# Spielt die ganze Geschichte im laufenden Spiel durch: Buch, Birke, Brett, Steg, Wunderblume, Alyonuschka, Ende;
+# Kolobok, Fuchs, Nadel, Rabe, Frosch, Krone. Aufruf aus dem Projektordner:
 #   godot --path . -s res://tools/test_brett_buch.gd
 # Mit SHOTS=<ordner> speichert er unterwegs Bildschirmfotos dorthin (dann mit Fenster starten, nicht headless).
 
 var game: Node
 var p: Node3D
+var inv: Control
+var dlg: Control
 var fails := 0
 
 
@@ -60,75 +63,296 @@ func walk(n: int) -> void:
 	await process_frame
 
 
-func _go() -> void:
+# Spiel neu laden und Kikimora stillhalten.
+func start() -> void:
+	paused = false
+	change_scene_to_file("res://scenes/game.tscn")
 	await frames(5)
 	game = current_scene
 	p = game.get_node("Player")
+	inv = game.get_node("Inventar")
+	dlg = game.get_node("Dialog")
 	p.mouse_sensitivity = 0.0 # eine echte Mausbewegung im Fenster würde sonst die Laufrichtung verdrehen
 	game.get_node("Hunger").eat(1.0) # satt, sonst kriecht er
 	game.get_node("Kikimora").process_mode = Node.PROCESS_MODE_DISABLED
-	var holz: Node3D = game.get_node("Holz")
-	var inv: Control = game.get_node("Inventar")
-	var buch: Control = game.get_node("Buch")
-	await shot("1_start")
 
-	# Buch
-	check(not buch.page.visible, "Buch ist anfangs zu")
-	await tap(KEY_Q)
-	check(buch.page.visible, "Q schlägt das Buch auf")
-	check(buch.entries.get_child_count() == 3, "darin Titel + Erdbeeren")
-	await shot("2_buch")
-	await tap(KEY_Q)
-	check(not buch.page.visible, "Q schlägt es wieder zu")
 
-	# Steg-Sperre: vom Süden auf den Steg zulaufen
-	var rect: Rect2 = p.steg_rect
-	put(Vector3(rect.get_center().x, 0, rect.end.y + 0.3), Vector3.FORWARD)
-	await walk(90)
-	check(not p._on_steg(p.position) and not p.dying, "Domowoi betritt den Steg nicht")
-	check(p.bubble.visible and p.bubble.get_node("Label").text.begins_with("Hier komme ich nicht weiter"), "und sagt, dass er einen anderen Weg braucht")
-	await shot("3_steg")
+# Neben ein Ding stellen (off = Abstand) und E drücken.
+func use(n: Node3D, off: Vector3) -> void:
+	put(n.global_position + off, -off)
+	await frames(3)
+	await tap(KEY_E)
 
-	# Brett am Haus nehmen
-	check(holz.visible and holz.state == "lehnt", "Brett lehnt am Haus")
-	put(holz.global_position + Vector3(-0.3, 0, -0.2), Vector3.BACK)
+
+# Offenen Dialog prüfen und mit Antwort i beantworten.
+func answer(i: int, speaker: String, contains := "") -> void:
+	check(dlg.visible and dlg.name_label.text == speaker and (contains == "" or dlg.text_label.text.contains(contains)), "%s sagt: %s" % [speaker, dlg.text_label.text])
+	dlg.selected = i
+	dlg._choose()
 	await frames(2)
-	await tap(KEY_E)
-	check(inv.has(Inventar.HOLZ) and not holz.visible, "E nimmt das Brett ins Feld 7")
 
-	# Am Graben hinlegen und hinüberlaufen
-	var c: Vector3 = holz.bridge_center
-	var d: Vector3 = holz.bridge_dir.normalized()
-	check(Karte.is_water(c), "Graben ist vorher Wasser")
-	put(c - d * 0.65, d)
-	await shot("4_vor_graben")
-	await tap(KEY_E)
-	await frames(30)
-	check(holz.state == "liegt" and not inv.has(Inventar.HOLZ), "E legt das Brett über den Graben")
-	check(not Karte.is_water(c), "auf dem Brett ist kein Wasser mehr")
-	await shot("5_brett")
-	var track := []
-	key(KEY_W)
-	for i in 110:
-		await process_frame
-		if i % 10 == 0: track.append("%.2f,%.2f%s" % [p.position.x, p.position.z, "W" if Karte.is_water(p.position) else ""])
-	key(KEY_W, false)
-	await process_frame
-	print("  Weg: ", " ".join(track), " dying ", p.dying)
-	var to_flower: Vector3 = game.get_node("Wunderblume").global_position - p.position
-	check(not p.dying and Vector2(to_flower.x, to_flower.z).length() < 1.8, "über das Brett auf die Insel gelaufen, nicht ertrunken (%.2f m zur Blume)" % Vector2(to_flower.x, to_flower.z).length())
-	await shot("6_insel")
 
-	# Krone: neuer Eintrag im Buch
-	var krone: Node3D = load("res://scenes/krone.tscn").instantiate()
-	game.add_child(krone)
-	krone.global_position = p.global_position + Vector3(0.1, 0, 0)
-	await frames(2)
-	await tap(KEY_E)
-	check(inv.has(Inventar.KRONE), "Krone genommen")
-	check(buch.entries.get_child_count() == 5 and buch.badge.visible, "Buch hat jetzt den Frosch, mit 'Neu!'")
-	await tap(KEY_Q)
-	await shot("7_buch_frosch")
-
+func _go() -> void:
+	var parts := [_bridge_and_end, _fox_raven_frog, _kolobok_alone, _comb, _kikimora]
+	var only := OS.get_environment("TEIL") # z. B. TEIL=2: nur diesen Teil, sonst alle nacheinander
+	for i in parts.size():
+		if only == "" or only == str(i + 1):
+			await start()
+			await parts[i].call()
 	print("ALLE TESTS OK" if fails == 0 else "%d FEHLER" % fails)
 	quit()
+
+
+func _bridge_and_end() -> void:
+	var holz: Node3D = game.get_node("Holz")
+	var buch: Control = game.get_node("Buch")
+	var alyon: Node3D = game.get_node("Alyonuschka")
+	await shot("1_start")
+	await tap(KEY_Q)
+	check(buch.page.visible and buch.title.text == "Steuerung", "Q schlägt das Buch bei der Steuerung auf")
+	await tap(KEY_RIGHT)
+	check(buch.title.text == "Figuren" and buch.content["Figuren"].is_empty(), "Pfeil rechts blättert um, noch kennt er niemanden")
+	await shot("1b_buch")
+	check(paused, "solange steht das Spiel still")
+	await tap(KEY_Q)
+	check(not buch.page.visible and not paused, "Q schlägt es wieder zu")
+	await tap(KEY_Q)
+	await tap(KEY_ESCAPE)
+	check(not buch.page.visible and not paused and not game.get_node("Menu").visible, "Esc auch, ohne das Pausenmenü zu öffnen")
+
+	await use(alyon, Vector3(0.3, 0, 0.3))
+	await shot("2_alyonuschka")
+	await answer(0, "Alyonuschka", "Wunderblume")
+	var ziele: Control = game.get_node("Ziele")
+	check(ziele.texts.keys() == ["blume"] and buch.content["Figuren"].size() == 1, "Aufgabe erscheint, Alyonuschka steht im Buch")
+	put(alyon.global_position + Vector3(0, 0, 0.4), Vector3.FORWARD)
+	await walk(60)
+	check(p.position.distance_to(alyon.global_position) > 0.15, "durch Alyonuschka läuft man nicht hindurch")
+
+	# Der Steg ist kaputt
+	var rect: Rect2 = p.steg_rect
+	var before := Vector3(rect.get_center().x, 0, rect.end.y + 0.3)
+	put(before, Vector3.FORWARD)
+	await walk(90)
+	check(not p._on_steg(p.position) and not p.dying, "Domowoi betritt den kaputten Steg nicht")
+	check(p.bubble.visible and p.bubble.get_node("Label").text.begins_with("Der Steg ist kaputt"), "und sagt, was er braucht")
+	check(ziele.texts.has("steg"), "Aufgabe: Steg")
+	await shot("3_steg")
+
+	# Birke, Brett
+	var birch: Node3D = game.get_node("Wald/Birke14")
+	check(not holz.visible and not holz.laid, "am Anfang gibt es kein Brett")
+	put(birch.global_transform * holz.TRUNK + Vector3(0.3, 0, 0), Vector3.LEFT)
+	await frames(3)
+	check(holz.birch == birch, "an der Birke steht [E] Fällen")
+	await shot("4_birke")
+	await tap(KEY_E)
+	await create_timer(0.8).timeout
+	await shot("5_birke_faellt")
+	await create_timer(1.0).timeout
+	check(inv.has(Inventar.HOLZ) and not is_instance_valid(birch), "Birke weg, Brett im Inventar")
+	var second: Node3D = game.get_node("Wald/Birke13")
+	put(second.global_transform * holz.TRUNK + Vector3(0.3, 0, 0), Vector3.LEFT)
+	await frames(3)
+	check(holz.birch == null, "eine zweite Birke lässt sich nicht fällen")
+	await tap(KEY_E)
+	await create_timer(1.8).timeout
+	check(inv.amount[Inventar.HOLZ] == 1 and is_instance_valid(second), "sie bleibt stehen")
+	var nest_birch: Node3D = game.get_node("Birke Haus")
+	check(not nest_birch in holz.birches, "die Birke mit dem Nest bleibt stehen")
+
+	# Brett auf den Steg und hinüber
+	put(before, Vector3.FORWARD)
+	await walk(60)
+	await tap(KEY_E)
+	await frames(30)
+	check(holz.laid and not inv.has(Inventar.HOLZ), "E legt das Brett auf den Steg")
+	check(not ziele.texts.has("steg"), "Aufgabe Steg erledigt")
+	await shot("6_brett")
+	key(KEY_W)
+	await create_timer(2.6).timeout
+	key(KEY_W, false)
+	await process_frame
+	check(not p.dying and p.position.z < rect.position.y, "über den Steg auf die Insel gelaufen (z %.2f)" % p.position.z)
+	await use(game.get_node("Wunderblume"), Vector3(0.2, 0, 0.2))
+	check(inv.has(Inventar.WUNDERBLUME), "Wunderblume gepflückt")
+
+	# Ende
+	await use(alyon, Vector3(0.3, 0, 0.3))
+	await answer(0, "Alyonuschka", "Schenkst")
+	check(not inv.has(Inventar.WUNDERBLUME), "Blume verschenkt")
+	await answer(0, "Alyonuschka", "Weg")
+	check(paused and p.blackout and game.has_node("Ende"), "Ende wird eingeblendet")
+	await create_timer(2.0).timeout
+	await shot("7_ende")
+	await create_timer(4.5).timeout
+	check(current_scene.name == "Startscreen" and not paused, "danach der Startbildschirm")
+
+
+func _fox_raven_frog() -> void:
+	var kolobok: Node3D = game.get_node("Kolobok")
+	var fuchs: Node3D = game.get_node("Fuchs")
+	var nadel: Node3D = game.get_node("Nadel")
+	var arrow: Node3D = game.get_node("Accessoirs/Goldener Pfeil")
+	var frog: Node3D = game.get_node("Frog")
+	await use(fuchs, Vector3(0.3, 0, 0))
+	await answer(0, "Fuchs", "Ich suche Kolobok")
+	await use(arrow, Vector3(-0.2, 0, 0.1))
+	await answer(0, "Rabe", "etwas anderes")
+	check(not inv.has(Inventar.PFEIL), "ohne Tausch kein Pfeil")
+	await use(nadel, Vector3(0.2, 0, 0))
+	check(not inv.has(Inventar.NADEL), "die Nadel kann man vorher nicht nehmen")
+	await use(kolobok, Vector3(-0.3, 0, 0))
+	await shot("8_kolobok")
+	await answer(1, "Kolobok")
+	await answer(0, "Kolobok", "Angst")
+	check(inv.has(Inventar.KOLOBOK), "Kolobok kommt mit")
+	await use(fuchs, Vector3(0.3, 0, 0))
+	await answer(0, "Fuchs", "riecht")
+	check(not inv.has(Inventar.KOLOBOK) and nadel.visible, "Fuchs hat Kolobok, die Nadel ist da")
+	await answer(0, "Fuchs", "Boot")
+	var t := 0.0
+	while fuchs.state != "hiding" and t < 40.0: # er geht erst zurück hinter die Büsche
+		await process_frame
+		t += root.get_process_delta_time()
+	check(fuchs.state == "hiding" and fuchs.scale.x > 1.8, "Fuchs ist satt und groß")
+	await use(nadel, Vector3(0.2, 0, 0.1))
+	check(inv.has(Inventar.NADEL), "Nadel genommen")
+	await use(arrow, Vector3(-0.2, 0, 0.1))
+	await answer(0, "Rabe", "glänzt")
+	check(inv.has(Inventar.PFEIL) and not inv.has(Inventar.NADEL), "Nadel gegen Pfeil getauscht")
+	frog.side = "near" # sonst müsste er erst herüberhüpfen
+	frog.position = frog.waypoints[2]
+	await use(frog, Vector3(0.4, 0, 0))
+	await answer(0, "Frosch", "gefunden")
+	await create_timer(1.5).timeout
+	check(frog.princess and not frog.has_node("Model") and not inv.has(Inventar.PFEIL), "Frosch ist jetzt die Froschprinzessin")
+	await shot("9_prinzessin")
+	await answer(0, "Froschprinzessin", "Seerosen")
+	await tap(KEY_E)
+	check(inv.has(Inventar.KRONE), "Krone genommen")
+	check(game.get_node("Buch").content["Verwandlungen"].size() == 1, "Frosch steht im Buch")
+	check(game.get_node("Ziele").texts.is_empty(), "alle Aufgaben erledigt")
+	await frames(3)
+	check(frog.side in ["waving", "leaving"], "die Prinzessin winkt und geht nach Hause")
+	await tap(KEY_1 + inv.quick.find(Inventar.KRONE))
+	check(p.form == "frosch", "Krone verwandelt Domowoi in den Frosch")
+	await tap(KEY_1 + inv.quick.find(Inventar.KRONE))
+	p.death_cause = "fluss"
+	p._respawn()
+	check(p.position.distance_to(p.respawn_frog) < 0.5, "nach dem Fluss steht er am Ufer auf")
+	t = 0.0
+	Engine.time_scale = 5.0 # der Weg ist lang
+	while frog.side != "gone" and t < 150.0:
+		await process_frame
+		t += root.get_process_delta_time()
+	Engine.time_scale = 1.0
+	check(frog.side == "gone" and not frog.visible and frog.position.z < -19.0, "sie verschwindet im Wald (nach %.0f s)" % t)
+
+
+func _kolobok_alone() -> void:
+	var kolobok: Node3D = game.get_node("Kolobok")
+	var fuchs: Node3D = game.get_node("Fuchs")
+	var hide_spot := fuchs.global_position
+	await use(kolobok, Vector3(-0.3, 0, 0))
+	await answer(0, "Kolobok")
+	put(kolobok.global_position + Vector3(-1.5, 0, 0), Vector3.RIGHT)
+	await create_timer(1.0).timeout
+	check(kolobok.state == "hunted" and fuchs.state == "running", "Fuchs läuft los")
+	await use(kolobok, Vector3(-0.3, 0, 0))
+	await answer(1, "Kolobok")
+	await answer(0, "Kolobok")
+	await frames(3)
+	check(inv.has(Inventar.KOLOBOK) and fuchs.state == "searching", "doch noch mitgenommen, Fuchs sucht weiter")
+	inv.take(Inventar.KOLOBOK)
+	kolobok.place(kolobok.home)
+	kolobok.state = "leaving"
+	put(kolobok.home + Vector3(-1.5, 0, 0), Vector3.RIGHT)
+	var t := 0.0
+	while kolobok.state != "eaten" and t < 40.0:
+		await process_frame
+		t += root.get_process_delta_time()
+	check(kolobok.state == "eaten" and not kolobok.visible, "Fuchs frisst Kolobok im Wald (nach %.0f s)" % t)
+	while fuchs.state != "hiding" and t < 80.0:
+		await process_frame
+		t += root.get_process_delta_time()
+	check(fuchs.global_position.distance_to(hide_spot) < 0.1, "und ist zurück im Versteck")
+	await use(fuchs, Vector3(0.3, 0, 0))
+	await answer(0, "Fuchs", "in Ruhe")
+	check(not game.get_node("Nadel").visible, "von der Nadel sagt er nichts")
+
+
+# Kikimora: ohne Hilfe erwischt sie ihn, Kolobok und Kamm halten sie auf, der Tod kostet Energie.
+func _kikimora() -> void:
+	for help in ["ohne", "Kolobok", "Kamm"]:
+		if help != "ohne":
+			await start()
+		var k: Node3D = game.get_node("Kikimora")
+		var kolobok: Node3D = game.get_node("Kolobok")
+		k.process_mode = Node.PROCESS_MODE_INHERIT
+		game.get_node("Holz")._lay_down()
+		p.set_process(false)
+		p.position = Vector3(-5.45, 0, -7.4)
+		if help == "Kolobok":
+			inv.add(Inventar.KOLOBOK, kolobok.icon)
+			p.become_frog()
+			p._use(Inventar.KOLOBOK)
+			check(inv.has(Inventar.KOLOBOK), "als Frosch kann er Kolobok nicht absetzen")
+			p.become_domowoi()
+			p._use(Inventar.KOLOBOK)
+			check(kolobok.state == "placed", "als Domowoi schon")
+		elif help == "Kamm":
+			p.kamm._pick_up()
+		inv.add(Inventar.WUNDERBLUME, null)
+		k.wake()
+		var way := [Vector3(-5.53, 0, -6.75), Vector3(-5.53, 0, -5.0), Vector3(-3.3, 0, -0.75), Vector3(-2.25, 0, 1.9)]
+		var thrown := false
+		while way and not p.dying:
+			await process_frame
+			var d: Vector3 = way[0] - p.position
+			d.y = 0
+			if d.length() < 0.06:
+				way.pop_front()
+				continue
+			if help == "Kamm" and not thrown and p.position.z > -5.2:
+				inv.take(Inventar.KAMM)
+				p.kamm.throw(p.position, Vector3.FORWARD)
+				thrown = true
+			p.position += d.normalized() * minf(p.speed * root.get_process_delta_time(), d.length())
+			p.position.y = Karte.surface(p.position)
+		check(p.dying == (help == "ohne"), "Flucht vor Kikimora, Hilfe: " + help)
+		if help == "Kolobok":
+			var swim := false
+			var t := 0.0
+			while kolobok.state != "home" and t < 25.0:
+				await process_frame
+				t += root.get_process_delta_time()
+				swim = swim or (Karte.is_water(kolobok.global_position) and kolobok.global_position.y < Karte.WATER_Y + 0.005 and not _on_pad(kolobok.global_position))
+			check(kolobok.state == "home" and not swim, "Kolobok ist über die Seerosen nach Hause gesprungen (nach %.0f s)" % t)
+		if help == "ohne":
+			await create_timer(2.5).timeout
+			check(game.get_node("Hunger").satiety < 0.76 and not inv.has(Inventar.WUNDERBLUME), "Tod kostet Energie und die Blume")
+			check(game.get_node("Buch").content["Figuren"].any(func(e): return e[0] == "Kikimora"), "Kikimora steht im Buch")
+
+
+func _on_pad(at: Vector3) -> bool:
+	return get_nodes_in_group("Seerose").any(func(n): return Vector2(n.global_position.x - at.x, n.global_position.z - at.z).length() < 0.1)
+
+
+func _comb() -> void:
+	await use(game.get_node("Accessoirs/Kamm"), Vector3(0.2, 0, 0))
+	check(inv.has(Inventar.KAMM), "Kamm genommen")
+	await use(game.get_node("Accessoirs/Goldener Pfeil"), Vector3(-0.2, 0, 0.1))
+	await shot("10_rabe")
+	await answer(1, "Rabe", "glänzt")
+	check(inv.has(Inventar.KAMM) and not inv.has(Inventar.PFEIL), "'Noch nicht' tauscht nichts")
+	await tap(KEY_E)
+	await answer(0, "Rabe", "glänzt")
+	check(inv.has(Inventar.PFEIL) and not inv.has(Inventar.KAMM), "Kamm gegen Pfeil getauscht")
+	# Den Pfeil hat er schon: vom Fuchs bekommt er keine Aufgabe mit der Nadel mehr
+	inv.add(Inventar.KOLOBOK, null)
+	await use(game.get_node("Fuchs"), Vector3(0.3, 0, 0))
+	await answer(0, "Fuchs", "Hunger")
+	await answer(0, "Fuchs", "vergessen")
+	var tasks: Dictionary = game.get_node("Ziele").texts
+	check(not tasks.has("nadel") and not tasks.has("fuchs") and not game.get_node("Nadel").visible, "keine überflüssige Aufgabe mit der Nadel")

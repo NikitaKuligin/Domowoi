@@ -1,7 +1,7 @@
 extends MeshInstance3D
 # Gold-Kamm aus den Accessoirs beim Haus (vorerst einfach golden eingefärbt, das Modell ist noch unbemalt).
-# Steht der Spieler daneben und drückt E, kommt er ins Inventarfeld 5.
-# Mit Taste 5 wirft Domowoi ihn in Blickrichtung (throw): er fliegt im Bogen, und wo er landet, wachsen
+# Steht der Spieler daneben und drückt E, kommt er ins Inventar.
+# Von der Schnellleiste aus wirft Domowoi ihn in Blickrichtung (throw): er fliegt im Bogen, und wo er landet, wachsen
 # zwei Büsche quer zur Wurfrichtung. Durch die kommt niemand hindurch (Gruppe "Hindernis", siehe Karte.push_out).
 # Dort kann man ihn wieder aufheben (E), dann verschwinden die Büsche wieder.
 # Erwischt Kikimora den Spieler, holt recall einen geworfenen Kamm samt Büschen zurück ins Inventar.
@@ -55,6 +55,11 @@ func _pick_up() -> void:
 		flight.kill()
 	flying = false
 	hide() # bleibt in der Szene, damit er wieder geworfen werden kann
+	remove_bushes()
+
+
+# Die Büsche verschwinden, der Kamm bleibt, wo er ist (auch Kikimora macht das, wenn sie sich durchgebissen hat).
+func remove_bushes() -> void:
 	for b in bushes:
 		b.remove_from_group("Hindernis")
 		var tween := b.create_tween()
@@ -66,7 +71,7 @@ func _pick_up() -> void:
 # Von from aus in Richtung dir (waagerecht, Länge 1) werfen.
 func throw(from: Vector3, dir: Vector3) -> void:
 	var goal := from + dir * throw_range
-	while Karte.is_water(goal) and goal.distance_to(from) > 0.3: # nicht ins Wasser, lieber kürzer
+	while (Karte.is_water(goal) or Karte.push_out(goal, 0.0) != goal) and goal.distance_to(from) > 0.3: # nicht ins Wasser oder ins Haus, lieber kürzer
 		goal -= dir * 0.1
 	goal.y = Karte.surface(goal) + lift
 	var start := from + Vector3.UP * 0.15

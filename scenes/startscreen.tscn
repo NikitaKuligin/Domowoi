@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/startscreen.gd" id="1_start"]
+[ext_resource type="Texture2D" path="res://textures/ui/Startscreen/Hintergrund.jpeg" id="2_bild"]
+[ext_resource type="Texture2D" path="res://textures/ui/Startscreen/Titel.png" id="3_bild"]
+[ext_resource type="Texture2D" path="res://textures/ui/Startscreen/Starten.png" id="4_bild"]
+[ext_resource type="Texture2D" path="res://textures/ui/Startscreen/Verlassen.png" id="5_bild"]
+[ext_resource type="Script" path="res://scripts/bildknopf.gd" id="6_knopf"]
+
+[sub_resource type="AtlasTexture" id="Titel"]
+atlas = ExtResource("3_bild")
+region = Rect2(119, 277, 1434, 448)
+
+[sub_resource type="AtlasTexture" id="Starten"]
+atlas = ExtResource("4_bild")
+region = Rect2(149, 145, 1385, 358)
+
+[sub_resource type="AtlasTexture" id="Verlassen"]
+atlas = ExtResource("5_bild")
+region = Rect2(149, 145, 1385, 358)
+
+[node name="Startscreen" type="Control"]
+texture_filter = 4
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_start")
+
+[node name="Rahmen" type="AspectRatioContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+ratio = 1.7768
+stretch_mode = 3
+
+[node name="Bild" type="TextureRect" parent="Rahmen"]
+layout_mode = 2
+texture = ExtResource("2_bild")
+expand_mode = 1
+
+[node name="Titel" type="TextureRect" parent="Rahmen/Bild"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.4617
+anchor_top = 0.1753
+anchor_right = 0.8792
+anchor_bottom = 0.4070
+texture = SubResource("Titel")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Starten" type="TextureButton" parent="Rahmen/Bild"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5293
+anchor_top = 0.4463
+anchor_right = 0.8056
+anchor_bottom = 0.5728
+texture_normal = SubResource("Starten")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("6_knopf")
+
+[node name="Verlassen" type="TextureButton" parent="Rahmen/Bild"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5646
+anchor_top = 0.6004
+anchor_right = 0.7775
+anchor_bottom = 0.6982
+texture_normal = SubResource("Verlassen")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("6_knopf")
+
+[connection signal="pressed" from="Rahmen/Bild/Starten" to="." method="_on_starten_pressed"]
+[connection signal="pressed" from="Rahmen/Bild/Verlassen" to="." method="_on_verlassen_pressed"]

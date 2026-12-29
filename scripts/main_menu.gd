@@ -1,22 +1,13 @@
 extends Control
-# Ein Menü für zwei Fälle: Hauptmenü (in_game = false) und Pausenmenü im Spiel (in_game = true).
-# Im Pausenmenü gibt es zusätzlich "Weiter", und "Start" heißt dort "Neustart" (lädt das Spiel neu).
-
-@export var in_game := false
+# Pausenmenü im Spiel (Esc). "Neustart" lädt das Spiel neu. Der Startbildschirm ist startscreen.tscn.
 
 
 func _ready() -> void:
-	visible = not in_game
-	$Center/VBox/Weiter.visible = in_game
-	if in_game:
-		$Center/VBox/Start.text = "Neustart"
-	else:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		$Center/VBox/Start.grab_focus()
+	visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if in_game and event.is_action_pressed("ui_cancel"): # ui_cancel = Esc
+	if event.is_action_pressed("ui_cancel") and not %Player.blackout: # ui_cancel = Esc
 		_set_open(not visible)
 
 
@@ -31,7 +22,7 @@ func _set_open(open: bool) -> void:
 
 func _on_start_pressed() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/game.tscn") # aus der Pause = Neustart
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
 func _on_exit_pressed() -> void:

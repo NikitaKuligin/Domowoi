@@ -1,9 +1,31 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dgok028chf3at"]
 
-[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://rqfw8epuqkpy" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://6h7di1gfbjnm" path="res://scripts/bildknopf.gd" id="2_knopf"]
+[ext_resource type="Texture2D" uid="uid://bek5polpg61gw" path="res://textures/ui/Startscreen/Beenden.png" id="Beenden_bild"]
+[ext_resource type="Texture2D" uid="uid://8ru8iskaoba3" path="res://textures/ui/Startscreen/Neustart.png" id="Neustart_bild"]
+[ext_resource type="Texture2D" uid="uid://xkc5y4b4bpi7" path="res://textures/ui/Startscreen/Titel.png" id="Titel_bild"]
+[ext_resource type="Texture2D" uid="uid://cw63rgvh38fhf" path="res://textures/ui/Startscreen/Weiter.png" id="Weiter_bild"]
 
-[node name="MainMenu" type="Control"]
+[sub_resource type="AtlasTexture" id="Titel"]
+atlas = ExtResource("Titel_bild")
+region = Rect2(119, 277, 1434, 448)
+
+[sub_resource type="AtlasTexture" id="Weiter"]
+atlas = ExtResource("Weiter_bild")
+region = Rect2(149, 145, 1386, 358)
+
+[sub_resource type="AtlasTexture" id="Neustart"]
+atlas = ExtResource("Neustart_bild")
+region = Rect2(149, 145, 1386, 358)
+
+[sub_resource type="AtlasTexture" id="Beenden"]
+atlas = ExtResource("Beenden_bild")
+region = Rect2(149, 145, 1386, 358)
+
+[node name="MainMenu" type="Control" unique_id=2113619654]
 process_mode = 3
+texture_filter = 4
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +34,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1544815964]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +43,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.08, 0.06, 0.85)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=1967921330]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,35 +51,44 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=789208123]
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/VBox"]
+[node name="Titel" type="TextureRect" parent="Center/VBox" unique_id=1529918202]
+custom_minimum_size = Vector2(480, 150)
 layout_mode = 2
-theme_override_font_sizes/font_size = 56
-text = "Domowoi"
-horizontal_alignment = 1
+texture = SubResource("Titel")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Weiter" type="Button" parent="Center/VBox"]
-visible = false
-custom_minimum_size = Vector2(0, 50)
+[node name="Weiter" type="TextureButton" parent="Center/VBox" unique_id=536151070]
+custom_minimum_size = Vector2(310, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Weiter"
+size_flags_horizontal = 4
+texture_normal = SubResource("Weiter")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("2_knopf")
 
-[node name="Start" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="Start" type="TextureButton" parent="Center/VBox" unique_id=832835148]
+custom_minimum_size = Vector2(310, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Start"
+size_flags_horizontal = 4
+texture_normal = SubResource("Neustart")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("2_knopf")
 
-[node name="Exit" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="Exit" type="TextureButton" parent="Center/VBox" unique_id=407900281]
+custom_minimum_size = Vector2(310, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Beenden"
+size_flags_horizontal = 4
+texture_normal = SubResource("Beenden")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("2_knopf")
 
 [connection signal="pressed" from="Center/VBox/Weiter" to="." method="_set_open" binds= [false]]
 [connection signal="pressed" from="Center/VBox/Start" to="." method="_on_start_pressed"]

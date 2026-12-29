@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di0djan5d5eta"
-path="res://.godot/imported/Stumpf mit Baumpilz_Quad-Kugel-color 1.png-73d71a5dcbf1b2f63ccbe9b655d67097.ctex"
+path.s3tc="res://.godot/imported/Stumpf mit Baumpilz_Quad-Kugel-color 1.png-73d71a5dcbf1b2f63ccbe9b655d67097.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a117a2f7ef3126030341360a0905868b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/environment/Stumpf mit Baumpilz/Stumpf mit Baumpilz_Quad-Kugel-color 1.png"
-dest_files=["res://.godot/imported/Stumpf mit Baumpilz_Quad-Kugel-color 1.png-73d71a5dcbf1b2f63ccbe9b655d67097.ctex"]
+dest_files=["res://.godot/imported/Stumpf mit Baumpilz_Quad-Kugel-color 1.png-73d71a5dcbf1b2f63ccbe9b655d67097.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

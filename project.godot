@@ -81,7 +81,7 @@ Shortcuts/Brush/Cycle_Swatch_Color=Object(Shortcut,"resource_local_to_scene":fal
 [application]
 
 config/name="G_Domowoi"
-run/main_scene="res://scenes/main_menu.tscn"
+run/main_scene="res://scenes/startscreen.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 

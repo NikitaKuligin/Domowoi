@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+albedo_color = Color(1, 0.76, 0.2, 1)
+metallic = 0.4
+roughness = 0.35
+emission_enabled = true
+emission = Color(1, 0.65, 0.1, 1)
+emission_energy_multiplier = 0.25
+
+[sub_resource type="CylinderMesh" id="Scheibe"]
+material = SubResource("Gold")
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.006
+radial_segments = 24
+rings = 1
+
+[sub_resource type="TorusMesh" id="Rand"]
+material = SubResource("Gold")
+inner_radius = 0.024
+outer_radius = 0.03
+rings = 24
+ring_segments = 8
+
+[sub_resource type="BoxMesh" id="Praegung"]
+material = SubResource("Gold")
+size = Vector3(0.017, 0.009, 0.017)
+
+[node name="Muenze" type="Node3D"]
+
+[node name="Scheibe" type="MeshInstance3D" parent="."]
+mesh = SubResource("Scheibe")
+
+[node name="Rand" type="MeshInstance3D" parent="."]
+mesh = SubResource("Rand")
+
+[node name="Praegung" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.707, 0, 0.707, 0, 1, 0, -0.707, 0, 0.707, 0, 0, 0)
+mesh = SubResource("Praegung")

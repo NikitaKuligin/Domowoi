@@ -7,6 +7,7 @@ var selected := 0
 var on_answer: Callable # bekommt den Index der gewählten Antwort
 var on_cancel: Callable # wird gerufen, wenn der Spieler mit Esc abbricht (darf leer sein)
 
+@onready var buch: Control = %Buch
 @onready var name_label: Label = $Panel/VBox/Name
 @onready var text_label: Label = $Panel/VBox/Text
 @onready var options: Array[Node] = [$Panel/VBox/Option1, $Panel/VBox/Option2, $Panel/VBox/Option3]
@@ -20,6 +21,7 @@ func _ready() -> void:
 
 # line = was die Figur sagt (darf leer sein), texts = Antworten des Spielers.
 func open(speaker: String, texts: Array, callback: Callable, line := "", cancel := Callable()) -> void:
+	buch.meet(speaker)
 	name_label.text = speaker
 	text_label.text = line
 	text_label.visible = line != ""

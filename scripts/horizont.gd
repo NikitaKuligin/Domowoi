@@ -11,8 +11,8 @@ const CENTER := Vector3(Karte.CENTER.x, 0, Karte.CENTER.y) # Mitte der Karte
 @export var village_angle := 164.0 # Richtung zum Dorf in Grad (0 = +z, 90 = +x); 164 = genau vor dem Spieler beim Start
 
 @export_group("Wald")
-@export var forest_radius := 27.0
-@export var forest_height := 7.0
+@export var forest_radius := 35.0 # muss hinter den Bäumen von waldrand.gd liegen, auch an den Ecken der Karte (bis 34)
+@export var forest_height := 9.0
 @export var forest_bottom := -2.5
 @export var forest_segments := 9
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://doeyt757janew"
-path="res://.godot/imported/Schilf_Aschilf.png-52f343f6cb12b14a0c94b7824cded28f.ctex"
+path.s3tc="res://.godot/imported/Schilf_Aschilf.png-52f343f6cb12b14a0c94b7824cded28f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "36bf89331c11b8442b9e2c185ff2edee"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/environment/Schilf/Schilf_Aschilf.png"
-dest_files=["res://.godot/imported/Schilf_Aschilf.png-52f343f6cb12b14a0c94b7824cded28f.ctex"]
+dest_files=["res://.godot/imported/Schilf_Aschilf.png-52f343f6cb12b14a0c94b7824cded28f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
