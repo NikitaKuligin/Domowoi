@@ -19,6 +19,7 @@ const ROUND := {
 const BOXES := {
 	"Haus.glb": [Rect2(-1.23, -1.17, 2.39, 3.28), Rect2(-0.82, 2.1, 0.77, 0.67)], # Boden mit Veranda, Treppe
 	"Baum gefallen.glb": [Rect2(-0.9, -0.35, 9.9, 0.9)],
+	"brunnen.tscn": [Rect2(-0.27, -0.27, 0.54, 0.54)],
 }
 
 

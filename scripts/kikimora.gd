@@ -6,17 +6,20 @@ extends Node3D
 #   Kamm, geworfen: zwischen ihr und dem Spieler wachsen Büsche, sie muss sich hindurchbeißen (gnaw_time).
 # Sind beide für immer weg (Kolobok gefressen, Kamm eingetauscht), wird sie jedes Mal etwas langsamer, wenn sie ihn erwischt.
 # Sie läuft nur im Sumpfgebiet (Karte.in_swamp) und bleibt sonst am Rand stehen.
+# Das Modell hat ein Skelett mit zwei Animationen (in Blender gemacht): "gehen" im Takt des Wegs und "stehen".
 # Stirbt der Spieler, schläft sie wieder unsichtbar an ihrem Anfangsplatz (sleep).
 
 @export var speed := 1.5
 @export var catch_radius := 0.25
 @export var rise_time := 2.0 # Sekunden zum Auftauchen
-@export var rise_depth := 0.45 # so tief steckt sie vorher im Wasser
+@export var rise_depth := 0.75 # so tief steckt sie vorher im Wasser
 @export var turn_speed := 5.0
 @export var lure_time := 7.0 # so lange schaut sie Kolobok nach
 @export var gnaw_time := 7.0 # so lange beißt sie sich durch die Büsche
 @export var tired_step := 0.15 # so viel langsamer wird sie pro Fang, wenn es keine Hilfe mehr gibt
 @export var tired_min := 0.9
+
+const STRIDE := 0.64 # so weit (Meter) kommt sie in einer Sekunde der Animation "gehen", dann rutschen die Füße nicht
 
 var state := "sleeping" # "sleeping", "rising", "hunting"
 var home: Vector3
@@ -25,8 +28,10 @@ var top: float # Höhe des Modells, wenn sie ganz aufgetaucht ist
 var rise: Tween
 var busy := 0.0 # so lange (Sekunden) ist sie noch mit Kolobok oder den Büschen beschäftigt
 var gnawing := false
+var last: Vector3 # hier stand sie im vorigen Bild
 
 @onready var model: Node3D = $Model
+@onready var anim: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 @onready var player: Node3D = %Player
 @onready var kolobok: Node3D = %Kolobok
 @onready var kamm: Node3D = get_node("%Accessoirs/Kamm")
@@ -39,6 +44,9 @@ func _ready() -> void:
 	home = global_position
 	home_rot = rotation.y
 	top = model.position.y
+	last = global_position
+	for a in ["gehen", "stehen"]:
+		anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	hide()
 
 
@@ -68,6 +76,18 @@ func sleep() -> void:
 
 
 func _process(delta: float) -> void:
+	_hunt(delta)
+	var way := global_position - last
+	last = global_position
+	way.y = 0
+	var v := way.length() / maxf(delta, 0.001)
+	if v > 0.05 and state == "hunting":
+		anim.play("gehen", 0.15, v / STRIDE)
+	else:
+		anim.play("stehen", 0.3)
+
+
+func _hunt(delta: float) -> void:
 	if state != "hunting" or player.dying:
 		return
 	if busy > 0.0:

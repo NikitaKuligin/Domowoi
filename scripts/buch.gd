@@ -23,10 +23,11 @@ const THINGS := [ # Reihenfolge wie im Inventar
 	"Stillt ein wenig den Hunger. Die Büsche wachsen nach.",
 	"Setz ihn im Sumpf ab, dann läuft Kikimora zu ihm statt zu dir.",
 	"Bring sie Alyonuschka.",
-	"Wirf ihn: wo er landet, wachsen Büsche. Kikimora muss sich hindurchbeißen.",
+	"Du wirfst ihn hinter dich: wo er landet, wachsen Büsche. Kikimora muss sich hindurchbeißen.",
 	"Er gehört dem Frosch.",
 	"Damit kannst du den kaputten Steg im Sumpf reparieren.",
 	"Der Rabe tauscht sie gegen den Pfeil.",
+	"Damit kannst du eine Birke fällen.",
 ]
 
 var content := {} # Seite -> Liste von [Überschrift, Text]

@@ -1,7 +1,7 @@
 extends MeshInstance3D
 # Gold-Kamm aus den Accessoirs beim Haus (vorerst einfach golden eingefärbt, das Modell ist noch unbemalt).
 # Steht der Spieler daneben und drückt E, kommt er ins Inventar.
-# Von der Schnellleiste aus wirft Domowoi ihn in Blickrichtung (throw): er fliegt im Bogen, und wo er landet, wachsen
+# Von der Schnellleiste aus wirft Domowoi ihn hinter sich (throw): er fliegt im Bogen, und wo er landet, wachsen
 # zwei Büsche quer zur Wurfrichtung. Durch die kommt niemand hindurch (Gruppe "Hindernis", siehe Karte.push_out).
 # Dort kann man ihn wieder aufheben (E), dann verschwinden die Büsche wieder.
 # Erwischt Kikimora den Spieler, holt recall einen geworfenen Kamm samt Büschen zurück ins Inventar.

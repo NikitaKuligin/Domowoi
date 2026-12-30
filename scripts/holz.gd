@@ -1,6 +1,6 @@
 extends Node3D
 # Brett für den kaputten Steg zu Kikimoras Insel. Am Anfang gibt es keins:
-# Drückt Domowoi E an einer Birke, fällt sie um und verschwindet, und er hat ein Brett im Inventar.
+# Hat Domowoi die Axt (axt.gd) und drückt E an einer Birke, schlägt er dreimal zu, sie fällt um und verschwindet, und er hat ein Brett im Inventar.
 # Am Steg legt er es mit E über die Lücke (bridge_center), dann kann er hinüberlaufen (Karte.bridges, player.gd).
 # Er darf sich eine beliebige Birke aussuchen (nicht die mit dem Rabennest), aber nur eine: mehr als ein Brett braucht er nicht.
 # Das Modell ist noch unbemalt, darum vorerst einfach holzbraun eingefärbt.
@@ -25,6 +25,7 @@ var birch: Node3D # Birke, vor der Domowoi gerade steht, sonst null
 @onready var player: Node3D = %Player
 @onready var inventar: Control = %Inventar
 @onready var ziele: Control = %Ziele
+@onready var axt: Node3D = %Axt
 
 
 func _ready() -> void:
@@ -52,6 +53,8 @@ func _process(_delta: float) -> void:
 	if felled:
 		return
 	for b in birches:
+		if axt.stuck and b == axt.tree: # erst die Axt herausziehen
+			continue
 		var at := b.global_transform * TRUNK
 		if _near(at, chop_radius):
 			birch = b
@@ -64,14 +67,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if birch:
 		get_viewport().set_input_as_handled()
-		_chop(birch)
+		if inventar.has(Inventar.AXT):
+			_chop(birch)
+		else:
+			player.say("Dafür brauche ich eine Axt.")
+			axt.wanted()
 	elif _can_lay():
 		get_viewport().set_input_as_handled()
 		inventar.take(Inventar.HOLZ)
 		_lay_down()
 
 
-# Die Birke kippt von Domowoi weg, verschwindet, und er hat das Brett.
+# Drei Axtschläge, dann kippt die Birke von Domowoi weg, verschwindet, und er hat das Brett.
 func _chop(b: Node3D) -> void:
 	birch = null
 	felled = true
@@ -84,7 +91,7 @@ func _chop(b: Node3D) -> void:
 	away.y = 0
 	var axis := Vector3.UP.cross(away.normalized() if away.length() > 0.01 else Vector3.FORWARD)
 	var start := b.global_transform
-	var tween := create_tween()
+	var tween: Tween = axt.chop(b, away)
 	tween.tween_method(func(a: float): b.global_transform = Transform3D(Basis(), foot) * Transform3D(Basis(axis, a), Vector3.ZERO) * Transform3D(Basis(), -foot) * start,
 		0.0, PI / 2 * 0.95, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_interval(0.3)

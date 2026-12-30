@@ -145,11 +145,26 @@ func _bridge_and_end() -> void:
 	put(birch.global_transform * holz.TRUNK + Vector3(0.3, 0, 0), Vector3.LEFT)
 	await frames(3)
 	check(holz.birch == birch, "an der Birke steht [E] Fällen")
+	check(ziele.texts.has("axt"), "Aufgabe: Axt")
+	await tap(KEY_E)
+	await create_timer(0.3).timeout
+	check(not holz.felled and p.bubble.get_node("Label").text.contains("Axt"), "ohne Axt fällt sie nicht")
+	var axt: Node3D = game.get_node("Axt")
+	put(axt.global_position + Vector3(0.3, 0, 0.1), Vector3.LEFT)
+	await frames(3)
+	check(holz.birch == null, "solange die Axt steckt, kann man ihre Birke nicht fällen")
+	await shot("4a_axt")
+	await tap(KEY_E)
+	check(inv.has(Inventar.AXT) and not axt.visible and not ziele.texts.has("axt"), "Axt herausgezogen")
+	put(birch.global_transform * holz.TRUNK + Vector3(0.3, 0, 0), Vector3.LEFT)
+	await frames(3)
 	await shot("4_birke")
 	await tap(KEY_E)
-	await create_timer(0.8).timeout
+	await create_timer(0.12).timeout
+	await shot("5a_axthieb")
+	await create_timer(1.6).timeout
 	await shot("5_birke_faellt")
-	await create_timer(1.0).timeout
+	await create_timer(1.2).timeout
 	check(inv.has(Inventar.HOLZ) and not is_instance_valid(birch), "Birke weg, Brett im Inventar")
 	var second: Node3D = game.get_node("Wald/Birke13")
 	put(second.global_transform * holz.TRUNK + Vector3(0.3, 0, 0), Vector3.LEFT)
@@ -204,7 +219,7 @@ func _fox_raven_frog() -> void:
 	check(not inv.has(Inventar.NADEL), "die Nadel kann man vorher nicht nehmen")
 	await use(kolobok, Vector3(-0.3, 0, 0))
 	await shot("8_kolobok")
-	await answer(1, "Kolobok")
+	await answer(0, "Kolobok")
 	await answer(0, "Kolobok", "Angst")
 	check(inv.has(Inventar.KOLOBOK), "Kolobok kommt mit")
 	await use(fuchs, Vector3(0.3, 0, 0))
@@ -253,33 +268,18 @@ func _fox_raven_frog() -> void:
 func _kolobok_alone() -> void:
 	var kolobok: Node3D = game.get_node("Kolobok")
 	var fuchs: Node3D = game.get_node("Fuchs")
-	var hide_spot := fuchs.global_position
 	await use(kolobok, Vector3(-0.3, 0, 0))
-	await answer(0, "Kolobok")
-	put(kolobok.global_position + Vector3(-1.5, 0, 0), Vector3.RIGHT)
-	await create_timer(1.0).timeout
-	check(kolobok.state == "hunted" and fuchs.state == "running", "Fuchs läuft los")
-	await use(kolobok, Vector3(-0.3, 0, 0))
-	await answer(1, "Kolobok")
-	await answer(0, "Kolobok")
-	await frames(3)
-	check(inv.has(Inventar.KOLOBOK) and fuchs.state == "searching", "doch noch mitgenommen, Fuchs sucht weiter")
-	inv.take(Inventar.KOLOBOK)
-	kolobok.place(kolobok.home)
-	kolobok.state = "leaving"
-	put(kolobok.home + Vector3(-1.5, 0, 0), Vector3.RIGHT)
-	var t := 0.0
-	while kolobok.state != "eaten" and t < 40.0:
-		await process_frame
-		t += root.get_process_delta_time()
-	check(kolobok.state == "eaten" and not kolobok.visible, "Fuchs frisst Kolobok im Wald (nach %.0f s)" % t)
-	while fuchs.state != "hiding" and t < 80.0:
-		await process_frame
-		t += root.get_process_delta_time()
-	check(fuchs.global_position.distance_to(hide_spot) < 0.1, "und ist zurück im Versteck")
-	await use(fuchs, Vector3(0.3, 0, 0))
-	await answer(0, "Fuchs", "in Ruhe")
-	check(not game.get_node("Nadel").visible, "von der Nadel sagt er nichts")
+	check(dlg.options.filter(func(o): return o.visible).size() == 2, "Kolobok lässt zwei Antworten zu, 'später' gibt es nicht")
+	await tap(KEY_ESCAPE)
+	check(not dlg.visible and kolobok.state == "home", "Esc lässt ihn einfach dort")
+	put(kolobok.home + Vector3(-3.0, 0, 0), Vector3.RIGHT)
+	fuchs.position = Vector3(10.2, Karte.surface(Vector3(10.2, 0, -11.8)), -11.8) # ganz in seiner Nähe
+	fuchs.goal = -1
+	fuchs.before = -1
+	Engine.time_scale = 5.0
+	await create_timer(120.0).timeout
+	Engine.time_scale = 1.0
+	check(kolobok.state == "home" and kolobok.visible and fuchs.state == "searching", "nach zwei Minuten hat der Fuchs ihn nicht gefressen")
 
 
 # Kikimora: ohne Hilfe erwischt sie ihn, Kolobok und Kamm halten sie auf, der Tod kostet Energie.
@@ -315,8 +315,9 @@ func _kikimora() -> void:
 				way.pop_front()
 				continue
 			if help == "Kamm" and not thrown and p.position.z > -5.2:
-				inv.take(Inventar.KAMM)
-				p.kamm.throw(p.position, Vector3.FORWARD)
+				p.model.rotation.y = 0.0 # läuft nach Süden, weg von der Insel
+				p._use(Inventar.KAMM)
+				check(p.kamm.thrown and not inv.has(Inventar.KAMM), "Kamm geworfen")
 				thrown = true
 			p.position += d.normalized() * minf(p.speed * root.get_process_delta_time(), d.length())
 			p.position.y = Karte.surface(p.position)
@@ -330,6 +331,7 @@ func _kikimora() -> void:
 				swim = swim or (Karte.is_water(kolobok.global_position) and kolobok.global_position.y < Karte.WATER_Y + 0.005 and not _on_pad(kolobok.global_position))
 			check(kolobok.state == "home" and not swim, "Kolobok ist über die Seerosen nach Hause gesprungen (nach %.0f s)" % t)
 		if help == "ohne":
+			check(k.anim.has_animation("gehen"), "Kikimora hat eine Gehanimation")
 			await create_timer(2.5).timeout
 			check(game.get_node("Hunger").satiety < 0.76 and not inv.has(Inventar.WUNDERBLUME), "Tod kostet Energie und die Blume")
 			check(game.get_node("Buch").content["Figuren"].any(func(e): return e[0] == "Kikimora"), "Kikimora steht im Buch")

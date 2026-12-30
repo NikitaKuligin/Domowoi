@@ -2,14 +2,12 @@ extends Node3D
 # Der Fuchs streift auf den Wegen (places, roads) über die Karte und sucht Kolobok. Unterwegs bleibt er stehen, schnuppert am Boden
 # und geht weiter. In den Sumpf geht er nie, und Kolobok findet er so auch nicht: kommt er ihm zu nah, kehrt er um.
 # Ist Domowoi in der Nähe, bleibt er stehen und schaut ihn an, dann kann man mit ihm reden.
-# Lässt der Spieler Kolobok allein (hunt), läuft der Fuchs zu ihm und frisst ihn: Kolobok verschwindet, an seiner Stelle liegen Krümel.
-# Nimmt der Spieler Kolobok unterwegs doch noch mit, sucht der Fuchs weiter.
+# Bringt Domowoi ihm Kolobok (aus dem Inventar), frisst er ihn sofort und verrät dafür, wo die goldene Nadel liegt. Krümel bleiben liegen.
 # Danach ist der Fuchs doppelt so groß und geht hinter die Büsche bei Alyonuschka, wo er am Anfang stand. Dort bleibt er.
-# Bringt Domowoi ihm Kolobok (aus dem Inventar), frisst er ihn sofort und verrät dafür, wo die goldene Nadel liegt.
-# Hat er ihn selbst gefangen, verrät er nichts. Hat der Rabe den Pfeil schon hergegeben, ist die Nadel nutzlos: dann spricht er nicht von ihr.
+# Hat der Rabe den Pfeil schon hergegeben, ist die Nadel nutzlos: dann spricht er nicht von ihr.
 # Beine, Schwanz und Kopf bewegt fuchs_gang.gd.
 
-@export var speed := 1.2 # auf der Jagd und auf dem Rückweg
+@export var speed := 1.2 # auf dem Weg ins Versteck
 @export var search_speed := 0.45 # beim Suchen
 @export var sniff_time := Vector2(1.5, 3.5) # so lange schnuppert er an einer Stelle (Sekunden, von bis)
 @export var notice_radius := 1.0 # so nah an Domowoi bleibt er stehen
@@ -32,10 +30,8 @@ const KRUEMEL := preload("res://models/environment/Kruemel/Kruemel.glb")
 
 const NADEL_TEXT := "Die goldene Nadel liegt neben dem alten Boot beim Haus. Der Rabe liebt alles, was glänzt."
 
-var state := "searching" # "searching", "running", "eating", "returning", "hiding" (satt im Versteck)
-var fed := false # hat Kolobok gefressen
-var helped := false # und zwar von Domowoi bekommen
-var target: Node3D
+var state := "searching" # "searching", "eating", "returning", "hiding" (satt im Versteck)
+var helped := false # hat Kolobok von Domowoi bekommen und gefressen
 var hide_spot: Vector3
 var hide_rot: float # Blickrichtung am Versteck
 var map := AStar2D.new() # die Wege
@@ -72,8 +68,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		var nothing := func(_i): pass
 		if helped:
 			dialog.open("Fuchs", ["Danke."], nothing, NADEL_TEXT if _needle_useful() else "Der Kolobok war so lecker! Danke.")
-		elif fed:
-			dialog.open("Fuchs", ["Schon gut."], nothing, "Mmh, war der Kolobok lecker! Und jetzt lass mich in Ruhe.")
 		elif inventar.has(Inventar.KOLOBOK):
 			dialog.open("Fuchs", ["Hier, nimm ihn.", "Nein, er ist mein Freund."], _on_offer,
 				"Hier riecht es nach Kolobok! " + ("Gib ihn mir, dann verrate ich dir, wo die goldene Nadel liegt." if _needle_useful() else "Schenkst du ihn mir? Ich habe solchen Hunger."))
@@ -107,7 +101,7 @@ func _needle_useful() -> bool:
 	return get_node_or_null("%Accessoirs/Goldener Pfeil") != null
 
 
-# Ansprechen geht nicht, solange er rennt oder frisst.
+# Ansprechen geht nicht, solange er frisst oder zum Versteck läuft.
 func _player_near() -> bool:
 	return state in ["searching", "hiding"] and _player_dist() < talk_radius and not player.dying
 
@@ -115,14 +109,6 @@ func _player_near() -> bool:
 func _player_dist() -> float:
 	var to := player.global_position - global_position
 	return Vector2(to.x, to.z).length()
-
-
-func hunt(kolobok: Node3D) -> void:
-	if fed or state != "searching":
-		return
-	target = kolobok
-	state = "running"
-	_plan(target.global_position)
 
 
 # Weg über die Straßen in die Nähe von p, damit er nicht quer durch den Sumpf läuft.
@@ -174,14 +160,6 @@ func _process(delta: float) -> void:
 	match state:
 		"searching":
 			_search(delta)
-		"running":
-			if not target.state in ["hunted", "leaving"]: # Domowoi hat ihn doch noch mitgenommen
-				state = "searching"
-				goal = -1
-				before = -1
-			elif _follow(target.global_position, 0.12, delta):
-				target.eaten()
-				_eat(target.global_position)
 		"returning":
 			if _follow(hide_spot, 0.02, delta):
 				state = "hiding"
@@ -211,7 +189,6 @@ func _walk_to(p: Vector3, reach: float, v: float, delta: float) -> bool:
 # Frisst Kolobok an Stelle spot: Krümel, dann wächst er.
 func _eat(spot: Vector3) -> void:
 	state = "eating"
-	fed = true
 	for i in crumb_count:
 		var k: Node3D = KRUEMEL.instantiate()
 		get_parent().add_child(k)

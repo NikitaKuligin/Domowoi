@@ -1,13 +1,10 @@
 extends Node3D
 # Kolobok steht da und summt (Sprechblase mit Noten). Kommt der Spieler nah heran, dreht er sich zu ihm
 # und ruft ihn. Mit E beginnt der Dialog:
-#   "Hallo! Wie geht's?" -> "Ich komme später wieder." = Kolobok ist danach verschwunden
-#                        -> "Mir geht's gut. Und dir?" = er hat Angst und will mit
+#   "Hallo! Wie geht's?" -> "Mir geht's gut. Und dir?" = er hat Angst und will mit
 #   "Nimm mich mit!"     -> "Komm mit!" = Kolobok kommt ins Inventar
-#                        -> "Ich komme später wieder." = Kolobok ist danach verschwunden
-# Er versteckt sich im Wald. Bricht der Spieler ab (Antwort "später" oder Esc) und geht ein Stück weg,
-# macht sich der Fuchs auf den Weg und frisst ihn (siehe fuchs.gd). Bis der da ist, kann man es sich noch anders überlegen.
-# Aus dem Inventar kann man ihn auch dem Fuchs geben.
+# Er versteckt sich im Wald. Bricht der Spieler mit Esc ab, bleibt er einfach dort: der Fuchs findet ihn nie von selbst.
+# Nur aus dem Inventar kann man ihn dem Fuchs geben (siehe fuchs.gd).
 # Von der Schnellleiste aus setzt der Spieler ihn irgendwo ab (place). Erreicht ihn dort Kikimora (scare),
 # rennt er zurück an seinen Anfangsplatz: über Land und, wo Wasser im Weg ist, in Sprüngen über die Seerosenblätter (_find_way_home).
 # Abgesetzt kann man auch mit ihm reden: "Gehen wir weiter!" = er kommt wieder ins Inventar.
@@ -22,7 +19,7 @@ extends Node3D
 
 const EAT := "Ich esse dich auf!"
 
-# "home" = am Anfangsplatz, "leaving" = der Fuchs kommt, sobald der Spieler weg ist, "hunted" = der Fuchs ist unterwegs, "eaten" = gefressen, "carried" = im Inventar,
+# "home" = am Anfangsplatz, "eaten" = gefressen, "carried" = im Inventar,
 # "placed" = vom Spieler abgesetzt, "fleeing" = rennt nach Hause
 var state := "home"
 var home: Vector3
@@ -58,13 +55,10 @@ func _process(delta: float) -> void:
 	var to := player.global_position - global_position
 	var far := Vector2(to.x, to.z).length()
 	var near: bool = far < talk_radius and not player.dying
-	if state == "leaving" and not near:
-		state = "hunted"
-		fuchs.hunt(self)
 	if state == "fleeing":
 		_run_home(delta)
-	bubble.visible = state in ["home", "placed", "hunted"] and near
-	notes.visible = state in ["home", "placed", "hunted"] and not bubble.visible and far < hum_radius
+	bubble.visible = state in ["home", "placed"] and near
+	notes.visible = state in ["home", "placed"] and not bubble.visible and far < hum_radius
 	notes.position.y = bubble.position.y + sin(Time.get_ticks_msec() * 0.004) * 0.015 # leicht wippen
 	if bubble.visible:
 		bubble_label.text = "He, Domowoi!" if player.form == "domowoi" else "He, Frosch!"
@@ -78,28 +72,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state == "placed":
 		dialog.open("Kolobok", ["Gehen wir weiter!", "Warte hier auf mich.", EAT], _on_placed, "Und jetzt?")
 	else:
-		dialog.open("Kolobok", ["Ich komme später wieder.", "Mir geht's gut. Und dir?", EAT], _on_greeting, "Hallo! Wie geht's?", _on_cancel)
+		dialog.open("Kolobok", ["Mir geht's gut. Und dir?", EAT], _on_greeting, "Hallo! Wie geht's?")
 
 
 func _on_greeting(index: int) -> void:
-	if index == 2:
+	if index == 1:
 		_get_eaten()
-	elif index == 0:
-		state = "leaving"
 	else:
-		dialog.open("Kolobok", ["Komm mit!", "Ich komme später wieder.", EAT], _on_offer,
-			"Ich habe Angst, hier allein zu bleiben. Nimm mich mit, vielleicht kann ich dir helfen!", _on_cancel)
+		dialog.open("Kolobok", ["Komm mit!", EAT], _on_offer,
+			"Ich habe Angst, hier allein zu bleiben. Nimm mich mit, vielleicht kann ich dir helfen!")
 
 
 func _on_offer(index: int) -> void:
-	if index == 2:
+	if index == 1:
 		_get_eaten()
-	elif index == 0:
+	else:
 		state = "carried"
 		hide()
 		inventar.add(Inventar.KOLOBOK, icon)
-	else:
-		state = "leaving"
 
 
 # Abgesetzt angesprochen: wieder mitnehmen oder stehen lassen.
@@ -112,11 +102,6 @@ func _on_placed(index: int) -> void:
 		inventar.add(Inventar.KOLOBOK, icon)
 
 
-# Dialog mit Esc abgebrochen: wie "Ich komme später wieder."
-func _on_cancel() -> void:
-	state = "leaving"
-
-
 # Domowoi isst ihn auf: weg, und Domowoi ist ganz satt.
 func _get_eaten() -> void:
 	state = "eaten"
@@ -125,7 +110,7 @@ func _get_eaten() -> void:
 	hunger.eat(1.0)
 
 
-# Der Fuchs hat ihn erreicht oder von Domowoi bekommen.
+# Der Fuchs hat ihn von Domowoi bekommen.
 func eaten() -> void:
 	state = "eaten"
 	ziele.done("fuchs")

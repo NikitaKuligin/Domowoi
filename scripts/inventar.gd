@@ -9,9 +9,9 @@ extends Control
 @export var start_berries := 1 # so viele Erdbeeren hat er am Anfang schon
 
 # Alle Dinge. Überall nur diese Namen benutzen, keine Zahlen.
-enum { KRONE, ERDBEERE, KOLOBOK, WUNDERBLUME, KAMM, PFEIL, HOLZ, NADEL }
+enum { KRONE, ERDBEERE, KOLOBOK, WUNDERBLUME, KAMM, PFEIL, HOLZ, NADEL, AXT }
 
-const NAMES := ["Krone", "Erdbeere", "Kolobok", "Wunderblume", "Goldener Kamm", "Goldener Pfeil", "Brett", "Goldene Nadel"]
+const NAMES := ["Krone", "Erdbeere", "Kolobok", "Wunderblume", "Goldener Kamm", "Goldener Pfeil", "Brett", "Goldene Nadel", "Axt"]
 const USABLE := [KRONE, ERDBEERE, KOLOBOK, KAMM]
 const EMPTY := -1
 
@@ -201,7 +201,7 @@ func _make_bag() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 3
 	grid.mouse_filter = MOUSE_FILTER_IGNORE
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)

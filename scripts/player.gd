@@ -15,7 +15,7 @@ extends Node3D
 # auf das nächste Blatt in Laufrichtung (oder zurück ans Ufer), wenn es nah genug ist. Sonst ertrinkt er wie Domowoi.
 # Noch einmal die Krone macht ihn wieder zu Domowoi.
 # Kolobok setzt er an der aktuellen Stelle ab.
-# Den Kamm wirft er in Blickrichtung (nur Domowoi), wo er landet, wachsen Büsche (siehe kamm.gd).
+# Den Kamm wirft er hinter sich (nur Domowoi), wo er landet, wachsen Büsche (siehe kamm.gd).
 # Hindernisse wie diese Büsche, das Haus und Baumstämme (hindernisse.gd) kann man nicht durchlaufen, man gleitet an ihnen entlang (Karte.push_out).
 # Durch Schilf und Gras am Sumpfufer läuft er einfach hindurch, dahinter ist gleich das Wasser.
 # Die Höhe kommt aus der Höhenkarte (Karte.surface): Boden, Steg, hingelegtes Brett oder Wasseroberfläche.
@@ -37,6 +37,7 @@ extends Node3D
 @export var edge_walk := 0.6 # so weit kommt man über den Rand des Geländes hinaus: bis an die ersten Bäume (waldrand.gd)
 @export var sink_time := 3.0 # Sekunden bis Domowoi ganz im Sumpf verschwunden ist
 @export var sink_depth := 0.35 # so tief sinkt das Modell ein
+@export var start_look := Vector3(4.6, 0, 9.4) # am Anfang steht er vor der Haustür und schaut dorthin, den Weg entlang
 @export var respawn_point := Vector3(-2.25, 0, 1.875) # Eingang zum Sumpf (Weg von Alyonuschka her)
 @export var respawn_look := Vector3(-3.3, 0, -0.75) # dorthin schaut er nach dem Wiedergeboren-Werden
 @export var respawn_island := Vector3(-4.9, 0, -7.4) # Insel mit der Wunderblume, nach Kikimora
@@ -92,6 +93,7 @@ func _ready() -> void:
 		steg_rect = r if steg_rect.size == Vector2.ZERO else steg_rect.merge(r)
 	steg_rect = steg_rect.grow(0.05)
 	position.y = Karte.surface(position)
+	_look_at(start_look)
 	_add_steps()
 	bubble.hide() # die Sprechblase zeigt say(), z. B. der Hunger gleich am Anfang
 
@@ -125,7 +127,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_use(inventar.on_slot(slot))
 
 
-# Benutzt das Ding aus der Schnellleiste. Was hier nicht steht (Pfeil, Brett, Nadel, Wunderblume), braucht er nur für andere Figuren und mit E.
+# Benutzt das Ding aus der Schnellleiste. Was hier nicht steht (Pfeil, Brett, Nadel, Wunderblume, Axt), braucht er nur mit E.
 func _use(item: int) -> void:
 	match item:
 		Inventar.KRONE: # in den Frosch verwandeln, noch einmal = zurück zu Domowoi
@@ -145,9 +147,9 @@ func _use(item: int) -> void:
 				say("Das geht nur als Domowoi.")
 			elif inventar.take(Inventar.KOLOBOK):
 				kolobok.place(global_position)
-		Inventar.KAMM: # werfen, dorthin wo Domowoi hinschaut
+		Inventar.KAMM: # über die Schulter nach hinten werfen, der Verfolgerin vor die Füße
 			if form == "domowoi" and inventar.take(Inventar.KAMM):
-				kamm.throw(global_position, Vector3(sin(model.rotation.y), 0, cos(model.rotation.y)))
+				kamm.throw(global_position, -Vector3(sin(model.rotation.y), 0, cos(model.rotation.y)))
 
 
 # Kamera: ein Hindernis schiebt sie sofort heran (SpringArm3D), zurück gleitet sie langsam, sonst ruckt sie an jedem Baum.
@@ -179,6 +181,7 @@ func _process(delta: float) -> void:
 			say(text)
 		if text == STEG_TEXT:
 			ziele.set_goal("steg", "Der Steg zur Blume ist kaputt: Fälle eine Birke für ein Brett.")
+			%Axt.wanted()
 		return
 	if form == "frosch" and _drowns_at(next):
 		var goal = _jump_goal(dir)
@@ -328,14 +331,19 @@ func _respawn() -> void:
 	form = "domowoi"
 	anim = null
 	_swap_model(DOMOWOI_SCENE, DOMOWOI_SCALE, DOMOWOI_LIFT) # auch nach dem Einsinken wieder in voller Höhe
-	var dir := look - spot
-	model.rotation.y = atan2(dir.x, dir.z)
-	pivot.rotation.y = atan2(-dir.x, -dir.z) # Kamera schaut in dieselbe Richtung
+	_look_at(look)
 	kikimora.sleep()
 	hunger.satiety = maxf(0.0, hunger.satiety - death_cost)
 	say("Puh! Das hat Kraft gekostet.", 4.0)
 	jumping = false
 	dying = false
+
+
+# Figur und Kamera schauen von hier aus zu p.
+func _look_at(p: Vector3) -> void:
+	var dir := p - position
+	model.rotation.y = atan2(dir.x, dir.z)
+	pivot.rotation.y = atan2(-dir.x, -dir.z)
 
 
 # Der Spieler wird an Ort und Stelle zum Frosch.
