@@ -3,19 +3,20 @@ extends Node3D
 # und jagt ihn. Sie ist schneller als er: ohne Hilfe erwischt sie ihn, bevor er aus dem Sumpf ist.
 # Aufhalten kann man sie auf zwei Arten, danach reicht der Vorsprung:
 #   Kolobok, im Sumpf abgesetzt: sie geht erst zu ihm, er rennt weg, und sie schaut ihm eine Weile nach (lure_time).
-#   Kamm, geworfen: zwischen ihr und dem Spieler wachsen Büsche, sie muss sich hindurchbeißen (gnaw_time).
+#   Kamm, geworfen: läuft sie in sein Dornentor, bleibt sie kurz darin hängen (stuck_time), gerade lang genug zur Flucht aus dem Sumpf.
+#   Steht das Tor woanders, beachtet sie es gar nicht.
 # Sind beide für immer weg (Kolobok gefressen, Kamm eingetauscht), wird sie jedes Mal etwas langsamer, wenn sie ihn erwischt.
 # Sie läuft nur im Sumpfgebiet (Karte.in_swamp) und bleibt sonst am Rand stehen.
 # Das Modell hat ein Skelett mit zwei Animationen (in Blender gemacht): "gehen" im Takt des Wegs und "stehen".
 # Stirbt der Spieler, schläft sie wieder unsichtbar an ihrem Anfangsplatz (sleep).
 
-@export var speed := 1.5
+@export var speed := 1.4
 @export var catch_radius := 0.25
 @export var rise_time := 2.0 # Sekunden zum Auftauchen
 @export var rise_depth := 0.75 # so tief steckt sie vorher im Wasser
 @export var turn_speed := 5.0
 @export var lure_time := 7.0 # so lange schaut sie Kolobok nach
-@export var gnaw_time := 7.0 # so lange beißt sie sich durch die Büsche
+@export var stuck_time := 2.5 # so lange hängt sie im Dornentor fest
 @export var tired_step := 0.15 # so viel langsamer wird sie pro Fang, wenn es keine Hilfe mehr gibt
 @export var tired_min := 0.9
 
@@ -26,8 +27,8 @@ var home: Vector3
 var home_rot: float
 var top: float # Höhe des Modells, wenn sie ganz aufgetaucht ist
 var rise: Tween
-var busy := 0.0 # so lange (Sekunden) ist sie noch mit Kolobok oder den Büschen beschäftigt
-var gnawing := false
+var busy := 0.0 # so lange (Sekunden) ist sie noch mit Kolobok oder dem Dornentor beschäftigt
+var stuck := false # hängt im Dornentor
 var last: Vector3 # hier stand sie im vorigen Bild
 
 @onready var model: Node3D = $Model
@@ -55,7 +56,7 @@ func wake() -> void:
 		return
 	state = "rising"
 	busy = 0.0
-	gnawing = false
+	stuck = false
 	buch.meet("Kikimora")
 	player.say("Kikimora! Schnell weg!\nKolobok oder der Kamm halten sie auf.", 4.0)
 	show()
@@ -83,6 +84,8 @@ func _process(delta: float) -> void:
 	var v := way.length() / maxf(delta, 0.001)
 	if v > 0.05 and state == "hunting":
 		anim.play("gehen", 0.15, v / STRIDE)
+	elif stuck and state == "hunting": # strampelt auf der Stelle
+		anim.play("gehen", 0.15, 1.2)
 	else:
 		anim.play("stehen", 0.3)
 
@@ -95,19 +98,17 @@ func _hunt(delta: float) -> void:
 		return
 	# Steht Kolobok außerhalb des Sumpfs, kommt sie nicht an ihn heran und geht gleich zum Spieler.
 	var target := player.global_position
-	var to_bushes := _bushes_in_the_way()
 	var to_kolobok: bool = kolobok.state == "placed" and Karte.in_swamp(kolobok.global_position)
-	if to_bushes:
-		target = kamm.global_position
-	elif to_kolobok:
+	if to_kolobok:
 		target = kolobok.global_position
 	var to := target - global_position
 	to.y = 0
-	if to.length() < (0.45 if to_bushes else catch_radius):
-		if to_bushes:
-			gnawing = true
-			busy = gnaw_time
-		elif to_kolobok:
+	if kamm.holds(global_position, 0.14): # etwas mehr als ihr Radius beim Laufen (0.1)
+		stuck = true
+		busy = stuck_time
+		return
+	if to.length() < catch_radius:
+		if to_kolobok:
 			kolobok.scare()
 			busy = lure_time
 		else:
@@ -119,27 +120,18 @@ func _hunt(delta: float) -> void:
 		global_position = Vector3(next.x, Karte.surface(next), next.z)
 
 
-# Beschäftigt: beißt sich durch die Büsche oder schaut Kolobok nach. Hebt der Spieler den Kamm auf, ist sie sofort wieder frei.
+# Beschäftigt: hängt im Dornentor oder schaut Kolobok nach. Hebt der Spieler den Kamm auf, ist sie sofort wieder frei.
 func _wait(delta: float) -> void:
 	busy -= delta
-	var at := kamm.global_position if gnawing else kolobok.global_position
+	var at := player.global_position if stuck else kolobok.global_position
 	rotation.y = lerp_angle(rotation.y, atan2(at.x - global_position.x, at.z - global_position.z), turn_speed * delta)
-	if gnawing:
-		if kamm.bushes.is_empty():
+	if stuck:
+		if kamm.gate == null:
 			busy = 0.0
 		elif busy <= 0.0:
-			kamm.remove_bushes()
+			kamm.remove_gate()
 	if busy <= 0.0:
-		gnawing = false
-
-
-# Büsche aus dem Kamm ungefähr auf dem Weg zum Spieler?
-func _bushes_in_the_way() -> bool:
-	if kamm.bushes.is_empty():
-		return false
-	var k := Vector2(kamm.global_position.x, kamm.global_position.z)
-	var near := Geometry2D.get_closest_point_to_segment(k, Vector2(global_position.x, global_position.z), Vector2(player.global_position.x, player.global_position.z))
-	return near.distance_to(k) < 1.2 and Karte.in_swamp(kamm.global_position)
+		stuck = false
 
 
 func _catch() -> void:

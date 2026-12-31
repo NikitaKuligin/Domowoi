@@ -120,7 +120,7 @@ static func bridge_top(p: Vector3) -> float:
 
 
 # Schiebt Punkt p aus allen Hindernissen heraus (Gruppe "Hindernis"): rund mit Meta "radius" oder rechteckig mit Meta "box"
-# (halbe Breite und Tiefe, gedreht wie der Knoten). Haus, Bäume, Boote, Schilder und Figuren macht hindernisse.gd, die Büsche kamm.gd.
+# (halbe Breite und Tiefe, gedreht wie der Knoten). Haus, Bäume, Boote, Schilder und Figuren macht hindernisse.gd, das Dornentor kamm.gd.
 # Was unsichtbar ist, steht nicht im Weg. ignore = Figuren, die nicht zählen (die laufende selbst und ihr Ziel).
 # r = Radius der Figur. Wer gegen ein Hindernis läuft, gleitet so an seinem Rand entlang.
 static func push_out(p: Vector3, r: float, ignore: Array[Node3D] = []) -> Vector3:

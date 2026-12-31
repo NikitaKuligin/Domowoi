@@ -19,9 +19,13 @@ const ROUND := {
 const BOXES := {
 	"Haus.glb": [Rect2(-1.23, -1.17, 2.39, 3.28), Rect2(-0.82, 2.1, 0.77, 0.67)], # Boden mit Veranda, Treppe
 	"Baum gefallen.glb": [Rect2(-0.9, -0.35, 9.9, 0.9)],
-	"brunnen.tscn": [Rect2(-0.27, -0.27, 0.54, 0.54)],
+	"Melnitsa.glb": [Rect2(-1.9, -1.8, 3.8, 3.6)],
+	"Stein.glb": [Rect2(-0.5, -0.5, 1.0, 1.0)],
 }
 
+
+# Für die Kamera die echte Form: unter Dach und Veranda des Hauses passt sie, durch die Mühle über dem Sockel nicht.
+const EXACT := ["Haus.glb", "Melnitsa.glb"]
 
 # Schilder (Datei oder Name in den Accessoirs) -> Radius des Pfostens in Metern. Die Kamera stößt nicht daran.
 const POSTS := { "Wegweiser.glb": 0.05, "Wegweiser Sumpf.glb": 0.05, "Sumpf Wegweiser Original": 0.05 }
@@ -49,8 +53,8 @@ func _ready() -> void:
 		if ROUND.has(file):
 			_round(n, ROUND[file])
 		for rect: Rect2 in BOXES.get(file, []):
-			_box(n, rect, file != "Haus.glb")
-		if file == "Haus.glb": # für die Kamera die echte Form, damit sie unter das Dach und an die Veranda passt
+			_box(n, rect, not file in EXACT)
+		if file in EXACT:
 			for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 				var shape := CollisionShape3D.new()
 				shape.shape = m.mesh.create_trimesh_shape()

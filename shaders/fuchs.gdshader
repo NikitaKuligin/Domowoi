@@ -18,6 +18,9 @@ instance uniform float schritt = 0.0; // Phase des Schritts (Radiant)
 instance uniform float tempo = 0.0; // 0 = steht, 1 = läuft
 instance uniform float schnuppern = 0.0; // 0 = Kopf oben, 1 = Nase am Boden
 instance uniform float wedeln = 0.0; // Phase des Schwanzes
+instance uniform float kurve = 0.0; // so stark biegt sich der Rücken in die Kurve, positiv = nach links (+x)
+instance uniform float blick = 0.0; // so weit ist der Kopf zur Seite gedreht (Radiant), positiv = nach links
+uniform float mitte = -0.036; // Mitte des Körpers (z), darum dreht er sich
 
 // Dreht v = (z, y) um den Winkel a, positiv = nach vorn unten.
 vec2 drehen(vec2 v, float a) {
@@ -49,6 +52,13 @@ void vertex() {
 	float k = kopf * (schnuppern * 1.0 + sin(schritt * 2.0) * 0.06 * tempo);
 	p.zy = drehen(p.zy - hals, k) + hals;
 	n.zy = drehen(n.zy, k);
+	p.xz = drehen(p.xz - vec2(0.0, hals.x), blick * kopf) + vec2(0.0, hals.x);
+	n.xz = drehen(n.xz, blick * kopf);
+
+	// Rücken biegen: ein Bogen, Schwanz und Nase laufen gerade weiter
+	float d = p.z - mitte;
+	float nah = clamp(d, -0.04, 0.04);
+	p.x += kurve * nah * (2.0 * d - nah);
 
 	VERTEX = (ins_mesh * vec4(p, 1.0)).xyz;
 	NORMAL = normalize(mat3(ins_mesh) * n);

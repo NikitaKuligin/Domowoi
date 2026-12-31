@@ -68,7 +68,9 @@
 [ext_resource type="Script" uid="uid://blcxll8qsyjyp" path="res://scripts/anleitung.gd" id="77_anleitung"]
 [ext_resource type="PackedScene" path="res://models/environment/Axt/Axt.glb" id="82_axt"]
 [ext_resource type="Script" path="res://scripts/axt.gd" id="83_axt"]
-[ext_resource type="PackedScene" path="res://scenes/brunnen.tscn" id="78_brunnen"]
+[ext_resource type="PackedScene" path="res://models/environment/Melnitsa/Melnitsa.glb" id="84_melnitsa"]
+[ext_resource type="PackedScene" path="res://models/environment/Stein/Stein.glb" id="86_stein"]
+[ext_resource type="PackedScene" path="res://models/environment/Weizen/Weizen.glb" id="87_weizen"]
 [ext_resource type="PackedScene" path="res://scenes/irrlicht.tscn" id="79_irrlicht"]
 [ext_resource type="PackedScene" path="res://scenes/fussspur.tscn" id="80_fussspur"]
 [ext_resource type="PackedScene" path="res://scenes/kruemel.tscn" id="81_kruemel"]
@@ -525,7 +527,7 @@ transform = Transform3D(-0.9692687, 0, -0.2460025, 0, 1, 0, 0.2460025, 0, -0.969
 script = ExtResource("34_fuchs")
 
 [node name="Model" parent="Fuchs" unique_id=1441754067 instance=ExtResource("33_fuchs")]
-transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0.09)
 script = ExtResource("35_material")
 vertex_colors = true
 
@@ -21589,8 +21591,48 @@ transform = Transform3D(-0.349, -0.1561, 0.9241, 0.173, 0.9584, 0.2272, -0.921, 
 [node name="Muenze9" parent="Muenzen" unique_id=1154533924 instance=ExtResource("73_muenze")]
 transform = Transform3D(-0.7914, 0.06859, 0.6075, -0.02677, 0.9888, -0.1465, -0.6107, -0.1322, -0.7807, 15.72, 0.0071, -3.25)
 
-[node name="Brunnen" parent="." instance=ExtResource("78_brunnen")]
-transform = Transform3D(0.87758, 0, 0.47943, 0, 1, 0, -0.47943, 0, 0.87758, 0.8, -0.029412, 3.9)
+[node name="Melnitsa" parent="." instance=ExtResource("84_melnitsa")]
+transform = Transform3D(0.15, 0, -0.2, 0, 0.25, 0, 0.2, 0, 0.15, 1.35, -0.0365, 4.0)
+
+[node name="Stein" parent="." instance=ExtResource("86_stein")]
+transform = Transform3D(0.11767, 0, 0.58835, 0, 0.6, 0, -0.58835, 0, 0.11767, -2.15, -0.0335, 3.4)
+
+[node name="Weizenfeld" type="Node3D" parent="."]
+
+[node name="Weizen1" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(0.42, 0, 0, 0, 0.42, 0, -0, 0, 0.42, 2.05, -0.0335, 3.15)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Weizen2" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(0.13375, 0, 0.48178, 0, 0.5, 0, -0.48178, 0, 0.13375, 2.3, -0.0306, 3.7)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Weizen3" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(-0.3856, 0, 0.23198, 0, 0.45, 0, -0.23198, 0, -0.3856, 2.35, -0.0247, 4.3)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Weizen4" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(-0.36297, 0, -0.34388, 0, 0.5, 0, 0.34388, 0, -0.36297, 2.05, -0.0218, 4.85)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Weizen5" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(0.16867, 0, -0.31804, 0, 0.36, 0, 0.31804, 0, 0.16867, 1.6, -0.0365, 2.95)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Weizen6" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(0.41017, 0, 0.09035, 0, 0.42, 0, -0.09035, 0, 0.41017, -2.65, -0.0276, 3.95)
+script = ExtResource("35_material")
+alpha_cut = true
+
+[node name="Weizen7" parent="Weizenfeld" instance=ExtResource("87_weizen")]
+transform = Transform3D(0.019424, 0, 0.35948, 0, 0.36, 0, -0.35948, 0, 0.019424, -2.6, -0.0306, 2.85)
+script = ExtResource("35_material")
+alpha_cut = true
 
 [node name="Irrlichter" type="Node3D" parent="."]
 

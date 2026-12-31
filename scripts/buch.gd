@@ -16,14 +16,14 @@ const PEOPLE := {
 	"Rabe": "Er wohnt in einer Birke am Kartenrand und tauscht gern gegen alles, was golden ist.",
 	"Frosch": "Er wohnt am Fluss und hat seinen goldenen Pfeil verloren.",
 	"Froschprinzessin": "Sie war der Frosch. Ihre Krone verwandelt dich.",
-	"Kikimora": "Sie bewacht die Wunderblume und ist schneller als du. Kolobok oder Büsche aus dem Kamm halten sie auf. Den Sumpf verlässt sie nicht.",
+	"Kikimora": "Sie bewacht die Wunderblume und ist schneller als du. Kolobok oder das Dornentor aus dem Kamm halten sie auf. Den Sumpf verlässt sie nicht.",
 }
 const THINGS := [ # Reihenfolge wie im Inventar
 	"Verwandelt dich in den Frosch und wieder zurück.",
 	"Stillt ein wenig den Hunger. Die Büsche wachsen nach.",
 	"Setz ihn im Sumpf ab, dann läuft Kikimora zu ihm statt zu dir.",
 	"Bring sie Alyonuschka.",
-	"Du wirfst ihn hinter dich: wo er landet, wachsen Büsche. Kikimora muss sich hindurchbeißen.",
+	"Du wirfst ihn hinter dich: wo er landet, wächst ein Dornentor. Läuft Kikimora hinein, bleibt sie kurz darin hängen.",
 	"Er gehört dem Frosch.",
 	"Damit kannst du den kaputten Steg im Sumpf reparieren.",
 	"Der Rabe tauscht sie gegen den Pfeil.",

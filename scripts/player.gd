@@ -6,7 +6,7 @@ extends Node3D
 # Eingang zum Sumpf, bei Kikimora (oder ertrunken nahe ihrer Insel) auf der Insel. Das Inventar bleibt, Kikimora schläft wieder.
 # Hatte er die Wunderblume dabei, wächst sie bei jedem Tod wieder auf der Insel (muss neu gepflückt werden),
 # sonst könnte man Kikimora entkommen, indem man sich absichtlich ertränkt.
-# Steht er auf der Insel wieder auf, kommt außerdem ein geworfener Kamm samt Büschen zurück ins Inventar.
+# Steht das Dornentor vom Kamm, verschwindet es bei jedem Tod. Der Kamm liegt dann an seiner Stelle, dort muss er ihn wieder aufheben.
 # Fluss und Sumpf unterscheidet der Sumpfnebel: über dem Fluss ist er 0 (Karte.swamp_density).
 # Hunger (hunger.gd): hungrig läuft Domowoi ganz langsam und kann sich nicht verwandeln. Erdbeeren machen satt.
 # Krone, Erdbeere, Kolobok und Kamm benutzt er mit der Taste des Felds, auf dem sie in der Schnellleiste liegen (inventar.gd, _use).
@@ -15,8 +15,8 @@ extends Node3D
 # auf das nächste Blatt in Laufrichtung (oder zurück ans Ufer), wenn es nah genug ist. Sonst ertrinkt er wie Domowoi.
 # Noch einmal die Krone macht ihn wieder zu Domowoi.
 # Kolobok setzt er an der aktuellen Stelle ab.
-# Den Kamm wirft er hinter sich (nur Domowoi), wo er landet, wachsen Büsche (siehe kamm.gd).
-# Hindernisse wie diese Büsche, das Haus und Baumstämme (hindernisse.gd) kann man nicht durchlaufen, man gleitet an ihnen entlang (Karte.push_out).
+# Den Kamm wirft er hinter sich (nur Domowoi), wo er landet, wächst ein Dornentor (siehe kamm.gd).
+# Hindernisse wie dieses Tor, das Haus und Baumstämme (hindernisse.gd) kann man nicht durchlaufen, man gleitet an ihnen entlang (Karte.push_out).
 # Durch Schilf und Gras am Sumpfufer läuft er einfach hindurch, dahinter ist gleich das Wasser.
 # Die Höhe kommt aus der Höhenkarte (Karte.surface): Boden, Steg, hingelegtes Brett oder Wasseroberfläche.
 # Den kaputten Steg zu Kikimoras Insel betritt Domowoi nicht: er bleibt stehen und sagt, was er braucht.
@@ -172,7 +172,7 @@ func _process(delta: float) -> void:
 	if dir == Vector3.ZERO:
 		return
 	dir = dir.normalized().rotated(Vector3.UP, pivot.rotation.y) # relativ zur Kamera
-	delta = minf(delta, 0.1) # bei einem Ruckler keinen Riesenschritt über Steg, Wasser oder Büsche hinweg
+	delta = minf(delta, 0.1) # bei einem Ruckler keinen Riesenschritt über Steg, Wasser oder Hindernisse hinweg
 	var v := (speed if form == "domowoi" else frog_speed) * (hungry_factor if hunger.is_hungry() else 1.0)
 	var next := Karte.push_out(position + dir * v * delta, body_radius)
 	if form == "domowoi" and Karte.bridges.is_empty() and _on_steg(next) and not _on_steg(position):
@@ -316,7 +316,6 @@ func _respawn() -> void:
 		"kikimora", "insel":
 			spot = respawn_island
 			look = respawn_island_look
-			kamm.recall()
 		"fluss":
 			spot = respawn_frog
 			look = respawn_frog + frog_offset * 2
@@ -325,6 +324,7 @@ func _respawn() -> void:
 					spot = frog.global_position + off
 					look = frog.global_position
 					break
+	kamm.clear()
 	if inventar.take(Inventar.WUNDERBLUME): # Kikimora schläft wieder, also muss auch die Blume zurück
 		wunderblume.grow_back()
 	position = Vector3(spot.x, Karte.surface(spot), spot.z)

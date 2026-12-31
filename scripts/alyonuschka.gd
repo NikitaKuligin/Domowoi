@@ -1,10 +1,14 @@
 extends Node3D
 # Alyonuschka wartet am Wegweiser. Bringt Domowoi ihr die Wunderblume, zeigt sie ihm den Weg: Ende des Spiels.
+# Im ersten Gespräch gibt sie ihm dafür ihren goldenen Kamm (kamm.gd).
 # Kommt er nah heran, dreht sie sich zu ihm.
 
 @export var talk_radius := 0.6
 @export var end_time := 4.0 # so lange steht "Ende" da, dann kommt der Startbildschirm
 
+var comb := true # hat den Kamm noch
+
+@onready var kamm: Node3D = get_tree().current_scene.get_node("%Accessoirs/Kamm")
 @onready var player: Node3D = get_tree().current_scene.get_node("%Player")
 @onready var dialog: Control = get_tree().current_scene.get_node("%Dialog")
 @onready var inventar: Control = get_tree().current_scene.get_node("%Inventar")
@@ -29,8 +33,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		dialog.open("Alyonuschka", ["Hier, für dich!", "Noch nicht."], _on_flower, "Die Wunderblume! Schenkst du sie mir?")
 	else:
 		ziele.set_goal("blume", "Bring Alyonuschka die Wunderblume aus dem Sumpf.")
-		dialog.open("Alyonuschka", ["Ich bringe sie dir."], func(_i): pass,
-			"Hallo, Domowoi! Bring mir die Wunderblume aus dem Sumpf, dann zeige ich dir den Weg.")
+		dialog.open("Alyonuschka", ["Ich bringe sie dir."], func(_i): _give_comb(),
+			"Hallo, Domowoi! Bring mir die Wunderblume aus dem Sumpf, dann zeige ich dir den Weg." +
+			(" Nimm meinen goldenen Kamm mit: Wirf ihn hinter dich, wenn Kikimora dich jagt." if comb else ""), _give_comb)
+
+
+func _give_comb() -> void:
+	if comb:
+		comb = false
+		kamm.give()
 
 
 func _on_flower(index: int) -> void:

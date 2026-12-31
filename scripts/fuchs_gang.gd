@@ -1,7 +1,8 @@
 class_name FuchsGang
 extends Node
 # Laufanimation für den Fuchs, wie laufen.gd bei Domowoi: hängt als Kind an seinem Modell und schaut nur, wie weit es sich bewegt.
-# Der Shader (shaders/fuchs.gdshader) bewegt Beine, Schwanz und Kopf. sniff setzt fuchs.gd, wenn er am Boden schnuppert.
+# Der Shader (shaders/fuchs.gdshader) bewegt Beine, Schwanz und Kopf. sniff setzt fuchs.gd, wenn er am Boden schnuppert,
+# turn und look beim Drehen: der Kopf schaut zuerst hin, dann biegt sich der Rücken in die Kurve.
 
 const SHADER := preload("res://shaders/fuchs.gdshader")
 const STEPS := 34.0 # Takt: Radiant pro Meter Weg bei der Anfangsgröße, der satte große Fuchs macht größere Schritte
@@ -9,6 +10,10 @@ const BLEND := 6.0
 const BOB := 0.0015 # so weit wippt der Körper (Maße des Modells)
 
 var sniff := false
+var turn := 0.0 # so schnell dreht er sich gerade (Radiant pro Sekunde)
+var look := 0.0 # dorthin will er schauen (Radiant, vom Körper aus)
+var bend := 0.0
+var head := 0.0
 var phase := 0.0
 var strength := 0.0 # 0 = steht, 1 = läuft
 var nose := 0.0 # 0 = Kopf oben, 1 = Nase am Boden
@@ -50,9 +55,13 @@ func _process(delta: float) -> void:
 		phase = 0.0
 	nose = lerpf(nose, (0.85 + 0.15 * sin(tail * 4.0)) if sniff else 0.0, 1.0 - exp(-5.0 * delta)) # schnuppert in kleinen Zügen
 	tail += delta * lerpf(2.0, 7.0, strength)
+	bend = lerpf(bend, clampf(turn * 2.2, -5.0, 5.0), 1.0 - exp(-6.0 * delta))
+	head = lerpf(head, clampf(look, -0.8, 0.8), 1.0 - exp(-7.0 * delta))
 	body.position.y = rest.y + BOB * absf(sin(phase)) * strength
 	for mi in meshes:
 		mi.set_instance_shader_parameter("schritt", phase)
 		mi.set_instance_shader_parameter("tempo", strength)
 		mi.set_instance_shader_parameter("schnuppern", nose)
 		mi.set_instance_shader_parameter("wedeln", tail)
+		mi.set_instance_shader_parameter("kurve", bend)
+		mi.set_instance_shader_parameter("blick", head)

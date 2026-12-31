@@ -227,12 +227,32 @@ func _fox_raven_frog() -> void:
 	check(not inv.has(Inventar.KOLOBOK) and nadel.visible, "Fuchs hat Kolobok, die Nadel ist da")
 	await answer(0, "Fuchs", "Boot")
 	var t := 0.0
-	while fuchs.state != "hiding" and t < 40.0: # er geht erst zurück hinter die Büsche
+	Engine.time_scale = 3.0
+	put(fuchs.global_position + Vector3(4, 0, 0), Vector3.LEFT)
+	while (fuchs.state != "leading" or not fuchs.waiting) and t < 20.0:
 		await process_frame
 		t += root.get_process_delta_time()
-	check(fuchs.state == "hiding" and fuchs.scale.x > 1.8, "Fuchs ist satt und groß")
+	var stood := fuchs.global_position
+	await create_timer(3.0).timeout
+	check(fuchs.waiting and fuchs.global_position.distance_to(stood) < 0.1 and fuchs.scale.x > 1.8, "Fuchs ist groß und wartet auf Domowoi")
+	t = 0.0
+	while fuchs.state == "leading" and t < 60.0: # Domowoi läuft hinterher
+		p.position = fuchs.global_position - Vector3(sin(fuchs.rotation.y), 0, cos(fuchs.rotation.y)) * 0.6
+		await process_frame
+		t += root.get_process_delta_time()
+	check(fuchs.state == "showing" and fuchs.global_position.distance_to(nadel.global_position) < 0.5, "Fuchs hat ihn zur Nadel geführt (nach %.0f s)" % t)
+	await create_timer(3.0).timeout
+	Engine.time_scale = 1.0
+	await shot("8b_nadel")
 	await use(nadel, Vector3(0.2, 0, 0.1))
 	check(inv.has(Inventar.NADEL), "Nadel genommen")
+	Engine.time_scale = 5.0
+	t = 0.0
+	while fuchs.state != "hiding" and t < 90.0: # danach geht er hinter die Büsche
+		await process_frame
+		t += root.get_process_delta_time()
+	Engine.time_scale = 1.0
+	check(fuchs.state == "hiding", "danach geht er in sein Versteck (nach %.0f s)" % t)
 	await use(arrow, Vector3(-0.2, 0, 0.1))
 	await answer(0, "Rabe", "glänzt")
 	check(inv.has(Inventar.PFEIL) and not inv.has(Inventar.NADEL), "Nadel gegen Pfeil getauscht")
@@ -284,7 +304,7 @@ func _kolobok_alone() -> void:
 
 # Kikimora: ohne Hilfe erwischt sie ihn, Kolobok und Kamm halten sie auf, der Tod kostet Energie.
 func _kikimora() -> void:
-	for help in ["ohne", "Kolobok", "Kamm"]:
+	for help in ["ohne", "Kolobok", "Kamm", "Kamm daneben"]:
 		if help != "ohne":
 			await start()
 		var k: Node3D = game.get_node("Kikimora")
@@ -301,8 +321,8 @@ func _kikimora() -> void:
 			p.become_domowoi()
 			p._use(Inventar.KOLOBOK)
 			check(kolobok.state == "placed", "als Domowoi schon")
-		elif help == "Kamm":
-			p.kamm._pick_up()
+		elif help.begins_with("Kamm"):
+			p.kamm.give()
 		inv.add(Inventar.WUNDERBLUME, null)
 		k.wake()
 		var way := [Vector3(-5.53, 0, -6.75), Vector3(-5.53, 0, -5.0), Vector3(-3.3, 0, -0.75), Vector3(-2.25, 0, 1.9)]
@@ -314,14 +334,20 @@ func _kikimora() -> void:
 			if d.length() < 0.06:
 				way.pop_front()
 				continue
-			if help == "Kamm" and not thrown and p.position.z > -5.2:
-				p.model.rotation.y = 0.0 # läuft nach Süden, weg von der Insel
+			if help.begins_with("Kamm") and not thrown and p.position.z > -4.6:
+				p.model.rotation.y = 0.0 if help == "Kamm" else PI * 0.75 # hinter sich, oder zur Seite nach vorn
 				p._use(Inventar.KAMM)
-				check(p.kamm.thrown and not inv.has(Inventar.KAMM), "Kamm geworfen")
+				check(p.kamm.visible and not inv.has(Inventar.KAMM), "Kamm geworfen")
 				thrown = true
 			p.position += d.normalized() * minf(p.speed * root.get_process_delta_time(), d.length())
 			p.position.y = Karte.surface(p.position)
-		check(p.dying == (help == "ohne"), "Flucht vor Kikimora, Hilfe: " + help)
+		check(p.dying == (help == "ohne" or help == "Kamm daneben"), "Flucht vor Kikimora, Hilfe: " + help)
+		if help == "Kamm daneben":
+			check(not k.stuck and p.kamm.gate != null, "ein Tor woanders hält sie nicht auf")
+			await create_timer(3.2).timeout
+			check(p.kamm.gate == null and p.kamm.visible and not inv.has(Inventar.KAMM), "nach dem Tod ist das Tor weg, der Kamm liegt noch da")
+			await use(p.kamm, Vector3(0.2, 0, 0))
+			check(inv.has(Inventar.KAMM) and not p.kamm.visible, "und lässt sich wieder aufheben")
 		if help == "Kolobok":
 			var swim := false
 			var t := 0.0
@@ -342,8 +368,14 @@ func _on_pad(at: Vector3) -> bool:
 
 
 func _comb() -> void:
-	await use(game.get_node("Accessoirs/Kamm"), Vector3(0.2, 0, 0))
-	check(inv.has(Inventar.KAMM), "Kamm genommen")
+	check(not p.kamm.visible, "beim Haus liegt kein Kamm mehr")
+	await use(game.get_node("Alyonuschka"), Vector3(0.3, 0, 0.3))
+	check(not inv.has(Inventar.KAMM), "erst nach dem Gespräch")
+	await answer(0, "Alyonuschka", "Kamm")
+	check(inv.has(Inventar.KAMM), "Alyonuschka gibt ihm den Kamm")
+	await tap(KEY_E)
+	await answer(0, "Alyonuschka")
+	check(inv.amount[Inventar.KAMM] == 1, "aber nur einmal")
 	await use(game.get_node("Accessoirs/Goldener Pfeil"), Vector3(-0.2, 0, 0.1))
 	await shot("10_rabe")
 	await answer(1, "Rabe", "glänzt")
